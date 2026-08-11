@@ -8,7 +8,13 @@ import { getCurrentAppAccess } from "@/lib/auth/app-access";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Entrar" };
+export const metadata: Metadata = {
+  title: "Entrar",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 const signalBars = [24, 42, 32, 58, 45, 70, 54, 82];
 
