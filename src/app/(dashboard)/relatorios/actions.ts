@@ -10,6 +10,7 @@ import {
   createReportSchema,
   monthToPeriodStart,
   publicLinkResultSchema,
+  reportPublicationComparisonSchema,
   savedReportProgressSchema,
   saveReportValuesSchema,
 } from "@/lib/validations/report";
@@ -206,6 +207,39 @@ export async function publishReportAction(
     };
   } catch (error) {
     return getActionError<{ token: string }>(error);
+  }
+}
+
+export async function saveReportPublicationComparisonAction(
+  values: {
+    reportId: string;
+    allowUnpublishedPreviousComparison: boolean;
+  },
+): Promise<ActionResult> {
+  try {
+    const parsed = reportPublicationComparisonSchema.safeParse(values);
+    if (!parsed.success) {
+      return { success: false, message: "Configuração de comparação inválida." };
+    }
+
+    const supabase = await requireAuthenticatedClient();
+    const { data, error } = await supabase
+      .from("reports")
+      .update({
+        allow_unpublished_previous_comparison:
+          parsed.data.allowUnpublishedPreviousComparison,
+      })
+      .eq("id", parsed.data.reportId)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!data) return { success: false, message: "Relatório não encontrado." };
+
+    revalidateReportPublication(parsed.data.reportId);
+    return { success: true, message: "Configuração de comparativos atualizada." };
+  } catch (error) {
+    return getActionError(error);
   }
 }
 

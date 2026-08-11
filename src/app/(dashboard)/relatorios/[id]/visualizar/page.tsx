@@ -9,7 +9,7 @@ import { IconBox, ToolbarSurface } from "@/components/shared/product-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
-  getReportDashboardData,
+  getReportDashboardDataWithPublicationSettings,
   getReportPublicLink,
 } from "@/lib/data/reports";
 import { uuidSchema } from "@/lib/validations/client";
@@ -27,11 +27,12 @@ export default async function ReportPreviewPage({
   const { id } = await params;
   if (!uuidSchema.safeParse(id).success) notFound();
 
-  const [dashboardData, publicLink] = await Promise.all([
-    getReportDashboardData(id),
+  const [previewData, publicLink] = await Promise.all([
+    getReportDashboardDataWithPublicationSettings(id),
     getReportPublicLink(id),
   ]);
-  if (!dashboardData) notFound();
+  if (!previewData) notFound();
+  const { dashboardData, allowUnpublishedPreviousComparison } = previewData;
 
   return (
     <div className="space-y-6">
@@ -63,6 +64,7 @@ export default async function ReportPreviewPage({
           reportId={dashboardData.report.id}
           initialStatus={dashboardData.report.status}
           initialToken={publicLink?.is_active ? publicLink.token : null}
+          initialAllowUnpublishedPreviousComparison={allowUnpublishedPreviousComparison}
         />
       </div>
 

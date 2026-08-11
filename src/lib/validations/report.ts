@@ -53,6 +53,11 @@ export const publicLinkResultSchema = z.object({
   isActive: z.literal(true),
 });
 
+export const reportPublicationComparisonSchema = z.object({
+  reportId: uuidSchema,
+  allowUnpublishedPreviousComparison: z.boolean(),
+});
+
 export function monthToPeriodStart(month: string) {
   return `${month}-01`;
 }

@@ -63,7 +63,7 @@ export const publicReportPayloadSchema = z.object({
       if (metric.previousValue !== null) {
         context.addIssue({
           code: "custom",
-          message: "O payload público não pode incluir valores anteriores sem relatório publicado.",
+          message: "O payload público não pode incluir valores anteriores sem um período anterior permitido.",
           path: ["platforms", platformIndex, "metrics", metricIndex, "previousValue"],
         });
       }
@@ -74,7 +74,7 @@ export const publicReportPayloadSchema = z.object({
     if (source.previousValue !== null) {
       context.addIssue({
         code: "custom",
-        message: "O payload público não pode incluir valores anteriores sem relatório publicado.",
+        message: "O payload público não pode incluir valores anteriores sem um período anterior permitido.",
         path: ["leadSources", sourceIndex, "previousValue"],
       });
     }

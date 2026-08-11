@@ -15,6 +15,7 @@ import { useState, useSyncExternalStore, useTransition } from "react";
 import {
   publishReportAction,
   regeneratePublicLinkAction,
+  saveReportPublicationComparisonAction,
   unpublishReportAction,
 } from "@/app/(dashboard)/relatorios/actions";
 import { PrintReportButton } from "@/components/reports/print-report-button";
@@ -32,6 +33,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { getPublicReportPath } from "@/lib/reports/public-link";
 import type { ReportStatus } from "@/types/report";
 
@@ -59,10 +61,12 @@ export function PublicationControls({
   reportId,
   initialStatus,
   initialToken,
+  initialAllowUnpublishedPreviousComparison,
 }: {
   reportId: string;
   initialStatus: ReportStatus;
   initialToken: string | null;
+  initialAllowUnpublishedPreviousComparison: boolean;
 }) {
   const origin = useSyncExternalStore(
     subscribeToOrigin,
@@ -71,6 +75,9 @@ export function PublicationControls({
   );
   const [status, setStatus] = useState(initialStatus);
   const [token, setToken] = useState(initialToken);
+  const [allowUnpublishedPreviousComparison, setAllowUnpublishedPreviousComparison] = useState(
+    initialAllowUnpublishedPreviousComparison,
+  );
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -92,6 +99,18 @@ export function PublicationControls({
       setToken(result.data?.token ?? null);
       setStatus("published");
       showFeedback("success", result.message ?? "Relatório publicado.");
+    });
+  }
+
+  function savePublicationComparison(checked: boolean) {
+    startTransition(async () => {
+      const result = await saveReportPublicationComparisonAction({
+        reportId,
+        allowUnpublishedPreviousComparison: checked,
+      });
+      if (!result.success) return showFeedback("error", result.message);
+      setAllowUnpublishedPreviousComparison(checked);
+      showFeedback("success", result.message ?? "Configuração de comparativos atualizada.");
     });
   }
 
@@ -164,6 +183,24 @@ export function PublicationControls({
             {isPending ? "Publicando..." : "Publicar relatório"}
           </Button>
         ) : null}
+
+        <div className="flex items-start justify-between gap-4 rounded-xl bg-surface-soft p-4 sm:p-5">
+          <div className="space-y-1 pr-2">
+            <label htmlFor="allow-unpublished-previous-comparison" className="text-sm font-medium">
+              Exibir comparativos do mês anterior mesmo que ele não esteja publicado
+            </label>
+            <p className="text-sm leading-5 text-muted-foreground">
+              Quando ativado, o relatório publicado pode comparar com o período anterior concluído, sem publicar esse período separadamente.
+            </p>
+          </div>
+          <Switch
+            id="allow-unpublished-previous-comparison"
+            checked={allowUnpublishedPreviousComparison}
+            disabled={isPending}
+            onCheckedChange={savePublicationComparison}
+            aria-label="Exibir comparativos do mês anterior mesmo que ele não esteja publicado"
+          />
+        </div>
 
         {status === "published" && path ? (
           <div className="space-y-4 rounded-xl bg-surface-soft p-4 sm:p-5">

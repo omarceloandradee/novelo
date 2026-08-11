@@ -18,14 +18,14 @@ export function ClientLogo({ name, url, className }: ClientLogoProps) {
     .toUpperCase();
 
   return (
-    <Avatar className={cn("size-12 rounded-full border border-primary/10 bg-card shadow-sm", className)}>
+    <Avatar className={cn("size-12 overflow-hidden rounded-full border border-primary/10 bg-card shadow-sm", className)}>
       {url ? (
         <Image
           src={url}
           alt={`Logo de ${name}`}
           width={96}
           height={96}
-          className="size-full object-contain p-1"
+          className="size-full rounded-full object-contain p-1"
           unoptimized={url.endsWith(".svg")}
         />
       ) : (

@@ -11,7 +11,7 @@ import {
 const token = "A".repeat(43);
 const publicPayloadMigration = readFileSync(
   new URL(
-    "../../../supabase/migrations/20260809221338_public_report_previous_period_published_only.sql",
+    "../../../supabase/migrations/20260811222810_allow_unpublished_previous_comparison.sql",
     import.meta.url,
   ),
   "utf8",
@@ -185,24 +185,24 @@ describe("parsePublicReportPayload", () => {
     );
   });
 
-  it("aceita ausência de comparação quando o período anterior está complete, draft ou não existe", () => {
+  it("aceita ausência de comparação quando o período anterior não é permitido", () => {
     for (const scenario of ["complete", "draft", "ausente"]) {
       const parsed = parsePublicReportPayload(payloadWithoutPublicPreviousReport());
-      assert.ok(parsed, `payload sem anterior publicado deve ser válido (${scenario})`);
+      assert.ok(parsed, `payload sem anterior permitido deve ser válido (${scenario})`);
       assert.equal(parsed.report.previousReportExists, false);
       assert.equal(parsed.platforms[0].metrics[0].previousValue, null);
       assert.equal(parsed.leadSources[0].previousValue, null);
     }
   });
 
-  it("rejeita valores anteriores quando a RPC informa ausência de relatório anterior publicado", () => {
+  it("rejeita valores anteriores quando a RPC informa ausência de relatório anterior permitido", () => {
     const payload = payloadWithoutPublicPreviousReport();
     payload.platforms[0].metrics[0].previousValue = 100;
     assert.equal(parsePublicReportPayload(payload), null);
   });
 });
 
-describe("migration de período anterior público", () => {
+describe("migration de comparação pública", () => {
   it("rejeita link revogado mesmo quando o link ainda está marcado como ativo", () => {
     assert.match(
       publicPayloadMigration,
@@ -210,10 +210,15 @@ describe("migration de período anterior público", () => {
     );
   });
 
-  it("usa apenas relatório anterior publicado para a comparação pública", () => {
+  it("mantém a regra publicada por padrão e permite apenas complete quando configurado", () => {
     assert.match(
       publicPayloadMigration,
-      /where reports\.client_id = current_report\.client_id\s+and reports\.period_start = previous_period_start\s+and reports\.status = 'published';/,
+      /add column allow_unpublished_previous_comparison boolean not null default false;/,
     );
+    assert.match(
+      publicPayloadMigration,
+      /where reports\.client_id = current_report\.client_id\s+and reports\.period_start = previous_period_start\s+and \(\s+reports\.status = 'published'\s+or \(\s+current_report\.allow_unpublished_previous_comparison\s+and reports\.status = 'complete'\s+\)\s+\);/,
+    );
+    assert.doesNotMatch(publicPayloadMigration, /reports\.status = 'draft'/);
   });
 });

@@ -31,8 +31,8 @@ export default async function LoginPage() {
   }
 
   return (
-    <main className="min-h-dvh overflow-hidden bg-background p-3 sm:p-5 lg:h-dvh lg:p-7">
-      <div className="mx-auto grid min-h-[calc(100dvh-1.5rem)] max-w-[94rem] overflow-hidden rounded-[2rem] border border-white/65 bg-card shadow-floating sm:min-h-[calc(100dvh-2.5rem)] lg:h-[calc(100dvh-3.5rem)] lg:min-h-0 lg:grid-cols-[1.12fr_0.88fr] lg:rounded-[2.25rem]">
+    <main className="min-h-dvh bg-background p-3 sm:p-5 lg:p-7">
+      <div className="mx-auto grid min-h-[calc(100dvh-1.5rem)] max-w-[94rem] overflow-hidden rounded-[2rem] border border-white/65 bg-card shadow-floating sm:min-h-[calc(100dvh-2.5rem)] lg:min-h-[calc(100dvh-3.5rem)] lg:grid-cols-[1.12fr_0.88fr] lg:rounded-[2.25rem]">
         <section className="relative hidden overflow-hidden bg-primary-container text-white lg:flex">
           <div
             aria-hidden="true"

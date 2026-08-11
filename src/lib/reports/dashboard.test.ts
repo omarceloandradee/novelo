@@ -86,6 +86,7 @@ function editorFixture(): ReportEditorData {
       client_logo_url_snapshot: "cliente/logo-antiga.png",
       client_primary_color_snapshot: "#654321",
       client_website_snapshot: "https://historico.example.com",
+      allow_unpublished_previous_comparison: false,
       period_start: "2026-08-01",
       status: "complete",
       created_at: "2026-08-01T00:00:00Z",

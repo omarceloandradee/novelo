@@ -348,6 +348,7 @@ export type Database = {
           client_logo_url_snapshot: string | null;
           client_primary_color_snapshot: string | null;
           client_website_snapshot: string | null;
+          allow_unpublished_previous_comparison: boolean;
           period_start: string;
           status: ReportStatus;
           created_at: string;
@@ -360,6 +361,7 @@ export type Database = {
           client_logo_url_snapshot?: string | null;
           client_primary_color_snapshot?: string | null;
           client_website_snapshot?: string | null;
+          allow_unpublished_previous_comparison?: boolean;
           period_start: string;
           status?: ReportStatus;
           created_at?: string;
@@ -372,6 +374,7 @@ export type Database = {
           client_logo_url_snapshot?: string | null;
           client_primary_color_snapshot?: string | null;
           client_website_snapshot?: string | null;
+          allow_unpublished_previous_comparison?: boolean;
           period_start?: string;
           status?: ReportStatus;
           created_at?: string;

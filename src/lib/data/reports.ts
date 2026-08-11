@@ -78,6 +78,8 @@ export async function getReport(id: string): Promise<ReportDetails | null> {
     client_logo_url_snapshot: data.client_logo_url_snapshot,
     client_primary_color_snapshot: data.client_primary_color_snapshot,
     client_website_snapshot: data.client_website_snapshot,
+    allow_unpublished_previous_comparison:
+      data.allow_unpublished_previous_comparison,
     period_start: data.period_start,
     status: data.status,
     created_at: data.created_at,
@@ -106,20 +108,28 @@ export async function getReport(id: string): Promise<ReportDetails | null> {
 
 export async function getReportEditorData(
   id: string,
+  options: { forPublishedOutput?: boolean } = {},
 ): Promise<ReportEditorData | null> {
   const report = await getReport(id);
   if (!report) return null;
 
   const previousPeriodStart = getPreviousReportPeriod(report.period_start);
   const supabase = await requireAuthenticatedClient();
-  const { data: previousReport, error } = await supabase
+  let previousReportQuery = supabase
     .from("reports")
     .select(
       "id, report_platforms(platform_slug, report_metrics(id, client_metric_id, slug, value)), report_lead_sources(id, client_lead_source_id, slug, value)",
     )
     .eq("client_id", report.client_id)
-    .eq("period_start", previousPeriodStart)
-    .maybeSingle();
+    .eq("period_start", previousPeriodStart);
+
+  if (options.forPublishedOutput) {
+    previousReportQuery = report.allow_unpublished_previous_comparison
+      ? previousReportQuery.in("status", ["published", "complete"])
+      : previousReportQuery.eq("status", "published");
+  }
+
+  const { data: previousReport, error } = await previousReportQuery.maybeSingle();
 
   if (error) throw new Error(error.message);
 
@@ -149,13 +159,27 @@ export async function getReportEditorData(
 export async function getReportDashboardData(
   id: string,
 ): Promise<ReportDashboardData | null> {
-  const editorData = await getReportEditorData(id);
+  const editorData = await getReportEditorData(id, { forPublishedOutput: true });
   if (!editorData) return null;
 
   return buildReportDashboardData(
     editorData,
     getClientLogoUrl(editorData.report.client_logo_url_snapshot),
   );
+}
+
+export async function getReportDashboardDataWithPublicationSettings(id: string) {
+  const editorData = await getReportEditorData(id, { forPublishedOutput: true });
+  if (!editorData) return null;
+
+  return {
+    dashboardData: buildReportDashboardData(
+      editorData,
+      getClientLogoUrl(editorData.report.client_logo_url_snapshot),
+    ),
+    allowUnpublishedPreviousComparison:
+      editorData.report.allow_unpublished_previous_comparison,
+  };
 }
 
 export async function getReportPublicLink(reportId: string) {
