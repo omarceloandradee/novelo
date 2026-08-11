@@ -1,0 +1,636 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type MetricValueType =
+  | "integer"
+  | "number"
+  | "decimal"
+  | "percentage"
+  | "currency";
+export type PerformanceDirection =
+  | "higher_is_better"
+  | "lower_is_better"
+  | "neutral";
+export type ComparisonMode = "percentage" | "absolute" | "none";
+export type ReportStatus = "draft" | "complete" | "published";
+export type ThemePreference = "light" | "dark" | "system";
+export type AppUserRole = "admin" | "member";
+
+export type Database = {
+  public: {
+    Tables: {
+      user_access: {
+        Row: {
+          user_id: string;
+          role: AppUserRole;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          role?: AppUserRole;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          role?: AppUserRole;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      user_profiles: {
+        Row: {
+          user_id: string;
+          display_name: string | null;
+          job_title: string | null;
+          avatar_url: string | null;
+          theme_preference: ThemePreference;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          display_name?: string | null;
+          job_title?: string | null;
+          avatar_url?: string | null;
+          theme_preference?: ThemePreference;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          display_name?: string | null;
+          job_title?: string | null;
+          avatar_url?: string | null;
+          theme_preference?: ThemePreference;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      clients: {
+        Row: {
+          id: string;
+          name: string;
+          slug: string;
+          logo_url: string | null;
+          primary_color: string | null;
+          website: string | null;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          slug: string;
+          logo_url?: string | null;
+          primary_color?: string | null;
+          website?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          slug?: string;
+          logo_url?: string | null;
+          primary_color?: string | null;
+          website?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      platforms: {
+        Row: {
+          id: string;
+          name: string;
+          slug: string;
+          category: string;
+          is_active: boolean;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          slug: string;
+          category: string;
+          is_active?: boolean;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          slug?: string;
+          category?: string;
+          is_active?: boolean;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      client_platforms: {
+        Row: {
+          id: string;
+          client_id: string;
+          platform_id: string;
+          is_active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          platform_id: string;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_id?: string;
+          platform_id?: string;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_platforms_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_platforms_platform_id_fkey";
+            columns: ["platform_id"];
+            isOneToOne: false;
+            referencedRelation: "platforms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      client_lead_sources: {
+        Row: {
+          id: string;
+          client_id: string;
+          name: string;
+          slug: string;
+          is_active: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          name: string;
+          slug: string;
+          is_active?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_id?: string;
+          name?: string;
+          slug?: string;
+          is_active?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_lead_sources_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      metric_templates: {
+        Row: {
+          id: string;
+          platform_id: string;
+          name: string;
+          slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode: ComparisonMode;
+          decimal_places: number;
+          sort_order: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          platform_id: string;
+          name: string;
+          slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode?: ComparisonMode;
+          decimal_places?: number;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          platform_id?: string;
+          name?: string;
+          slug?: string;
+          value_type?: MetricValueType;
+          performance_direction?: PerformanceDirection;
+          comparison_mode?: ComparisonMode;
+          decimal_places?: number;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "metric_templates_platform_id_fkey";
+            columns: ["platform_id"];
+            isOneToOne: false;
+            referencedRelation: "platforms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      client_metrics: {
+        Row: {
+          id: string;
+          client_platform_id: string;
+          metric_template_id: string | null;
+          name: string;
+          slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode: ComparisonMode;
+          decimal_places: number;
+          sort_order: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_platform_id: string;
+          metric_template_id?: string | null;
+          name: string;
+          slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode: ComparisonMode;
+          decimal_places?: number;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_platform_id?: string;
+          metric_template_id?: string | null;
+          name?: string;
+          slug?: string;
+          value_type?: MetricValueType;
+          performance_direction?: PerformanceDirection;
+          comparison_mode?: ComparisonMode;
+          decimal_places?: number;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_metrics_client_platform_id_fkey";
+            columns: ["client_platform_id"];
+            isOneToOne: false;
+            referencedRelation: "client_platforms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_metrics_metric_template_id_fkey";
+            columns: ["metric_template_id"];
+            isOneToOne: false;
+            referencedRelation: "metric_templates";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reports: {
+        Row: {
+          id: string;
+          client_id: string;
+          client_name_snapshot: string;
+          client_logo_url_snapshot: string | null;
+          client_primary_color_snapshot: string | null;
+          client_website_snapshot: string | null;
+          period_start: string;
+          status: ReportStatus;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          client_name_snapshot: string;
+          client_logo_url_snapshot?: string | null;
+          client_primary_color_snapshot?: string | null;
+          client_website_snapshot?: string | null;
+          period_start: string;
+          status?: ReportStatus;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_id?: string;
+          client_name_snapshot?: string;
+          client_logo_url_snapshot?: string | null;
+          client_primary_color_snapshot?: string | null;
+          client_website_snapshot?: string | null;
+          period_start?: string;
+          status?: ReportStatus;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reports_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      report_platforms: {
+        Row: {
+          id: string;
+          report_id: string;
+          client_platform_id: string | null;
+          platform_id: string | null;
+          platform_name: string;
+          platform_slug: string;
+          category: string;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          report_id: string;
+          client_platform_id?: string | null;
+          platform_id?: string | null;
+          platform_name: string;
+          platform_slug: string;
+          category: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          report_id?: string;
+          client_platform_id?: string | null;
+          platform_id?: string | null;
+          platform_name?: string;
+          platform_slug?: string;
+          category?: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "report_platforms_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "reports";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "report_platforms_client_platform_id_fkey";
+            columns: ["client_platform_id"];
+            isOneToOne: false;
+            referencedRelation: "client_platforms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "report_platforms_platform_id_fkey";
+            columns: ["platform_id"];
+            isOneToOne: false;
+            referencedRelation: "platforms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      report_metrics: {
+        Row: {
+          id: string;
+          report_platform_id: string;
+          client_metric_id: string | null;
+          name: string;
+          slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode: ComparisonMode;
+          decimal_places: number;
+          sort_order: number;
+          value: number | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          report_platform_id: string;
+          client_metric_id?: string | null;
+          name: string;
+          slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode: ComparisonMode;
+          decimal_places?: number;
+          sort_order?: number;
+          value?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          report_platform_id?: string;
+          client_metric_id?: string | null;
+          name?: string;
+          slug?: string;
+          value_type?: MetricValueType;
+          performance_direction?: PerformanceDirection;
+          comparison_mode?: ComparisonMode;
+          decimal_places?: number;
+          sort_order?: number;
+          value?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "report_metrics_report_platform_id_fkey";
+            columns: ["report_platform_id"];
+            isOneToOne: false;
+            referencedRelation: "report_platforms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "report_metrics_client_metric_id_fkey";
+            columns: ["client_metric_id"];
+            isOneToOne: false;
+            referencedRelation: "client_metrics";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      report_lead_sources: {
+        Row: {
+          id: string;
+          report_id: string;
+          client_lead_source_id: string | null;
+          name: string;
+          slug: string;
+          sort_order: number;
+          value: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          report_id: string;
+          client_lead_source_id?: string | null;
+          name: string;
+          slug: string;
+          sort_order?: number;
+          value?: number | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          report_id?: string;
+          client_lead_source_id?: string | null;
+          name?: string;
+          slug?: string;
+          sort_order?: number;
+          value?: number | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "report_lead_sources_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "reports";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "report_lead_sources_client_lead_source_id_fkey";
+            columns: ["client_lead_source_id"];
+            isOneToOne: false;
+            referencedRelation: "client_lead_sources";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      report_public_links: {
+        Row: {
+          id: string;
+          report_id: string;
+          token: string;
+          is_active: boolean;
+          expires_at: string | null;
+          created_at: string;
+          updated_at: string;
+          revoked_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          report_id: string;
+          token: string;
+          is_active?: boolean;
+          expires_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          revoked_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          report_id?: string;
+          token?: string;
+          is_active?: boolean;
+          expires_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          revoked_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "report_public_links_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: true;
+            referencedRelation: "reports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      create_monthly_report: {
+        Args: { p_client_id: string; p_period_start: string };
+        Returns: string;
+      };
+      save_report_values: {
+        Args: {
+          p_report_id: string;
+          p_metrics: Json;
+          p_lead_sources: Json;
+          p_mark_complete?: boolean;
+        };
+        Returns: Json;
+      };
+      publish_report: {
+        Args: { p_report_id: string; p_token: string };
+        Returns: Json;
+      };
+      unpublish_report: {
+        Args: { p_report_id: string };
+        Returns: Json;
+      };
+      regenerate_report_public_link: {
+        Args: { p_report_id: string; p_token: string };
+        Returns: Json;
+      };
+      get_public_report_payload: {
+        Args: { p_token: string };
+        Returns: Json;
+      };
+    };
+    Enums: { [_ in never]: never };
+    CompositeTypes: { [_ in never]: never };
+  };
+};

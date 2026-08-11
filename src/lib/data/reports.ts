@@ -1,0 +1,171 @@
+import "server-only";
+
+import { requireAuthenticatedClient } from "@/lib/supabase/auth";
+import { getClientLogoUrl } from "@/lib/clients/logo";
+import { buildReportDashboardData } from "@/lib/reports/dashboard";
+import { getPreviousReportPeriod } from "@/lib/reports/format";
+import { mapReportListItems } from "@/lib/reports/list";
+import {
+  matchPreviousLeadSourceValues,
+  matchPreviousMetricValues,
+} from "@/lib/reports/matching";
+import type {
+  ReportDetails,
+  ReportEditorData,
+  ReportFilters,
+  ReportListItem,
+} from "@/types/report";
+import type { ReportDashboardData } from "@/types/report-dashboard";
+
+export async function getReports(
+  filters: ReportFilters = {},
+): Promise<ReportListItem[]> {
+  const supabase = await requireAuthenticatedClient();
+  let query = supabase
+    .from("reports")
+    .select(
+      "id, client_id, client_name_snapshot, period_start, status, created_at, report_platforms(report_metrics(value)), report_lead_sources(value), report_public_links(token, is_active)",
+    )
+    .order("period_start", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (filters.clientId) query = query.eq("client_id", filters.clientId);
+  if (filters.status) query = query.eq("status", filters.status);
+  if (filters.year) {
+    query = query
+      .gte("period_start", `${filters.year}-01-01`)
+      .lte("period_start", `${filters.year}-12-31`);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+
+  return mapReportListItems(data ?? []);
+}
+
+export async function getReportYears() {
+  const supabase = await requireAuthenticatedClient();
+  const { data, error } = await supabase
+    .from("reports")
+    .select("period_start")
+    .order("period_start", { ascending: false });
+
+  if (error) throw new Error(error.message);
+
+  const currentYear = new Date().getFullYear();
+  return [...new Set([currentYear, ...(data ?? []).map((row) => Number(row.period_start.slice(0, 4)))])]
+    .filter(Number.isInteger)
+    .toSorted((a, b) => b - a);
+}
+
+export async function getReport(id: string): Promise<ReportDetails | null> {
+  const supabase = await requireAuthenticatedClient();
+  const { data, error } = await supabase
+    .from("reports")
+    .select(
+      "*, report_platforms(*, report_metrics(*)), report_lead_sources(*)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+
+  return {
+    id: data.id,
+    client_id: data.client_id,
+    client_name_snapshot: data.client_name_snapshot,
+    client_logo_url_snapshot: data.client_logo_url_snapshot,
+    client_primary_color_snapshot: data.client_primary_color_snapshot,
+    client_website_snapshot: data.client_website_snapshot,
+    period_start: data.period_start,
+    status: data.status,
+    created_at: data.created_at,
+    updated_at: data.updated_at,
+    client: {
+      id: data.client_id,
+      name: data.client_name_snapshot,
+      logo_url: data.client_logo_url_snapshot,
+      primary_color: data.client_primary_color_snapshot,
+    },
+    platforms: (data.report_platforms ?? [])
+      .map((platform) => ({
+        ...platform,
+        metrics: (platform.report_metrics ?? []).toSorted(
+          (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name),
+        ),
+      }))
+      .toSorted(
+        (a, b) => a.sort_order - b.sort_order || a.platform_name.localeCompare(b.platform_name),
+      ),
+    leadSources: (data.report_lead_sources ?? []).toSorted(
+      (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name),
+    ),
+  };
+}
+
+export async function getReportEditorData(
+  id: string,
+): Promise<ReportEditorData | null> {
+  const report = await getReport(id);
+  if (!report) return null;
+
+  const previousPeriodStart = getPreviousReportPeriod(report.period_start);
+  const supabase = await requireAuthenticatedClient();
+  const { data: previousReport, error } = await supabase
+    .from("reports")
+    .select(
+      "id, report_platforms(platform_slug, report_metrics(id, client_metric_id, slug, value)), report_lead_sources(id, client_lead_source_id, slug, value)",
+    )
+    .eq("client_id", report.client_id)
+    .eq("period_start", previousPeriodStart)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+
+  const previousPlatforms = (previousReport?.report_platforms ?? []).map(
+    (platform) => ({
+      platform_slug: platform.platform_slug,
+      metrics: platform.report_metrics ?? [],
+    }),
+  );
+  const previousLeadSources = previousReport?.report_lead_sources ?? [];
+
+  return {
+    report,
+    previousPeriodStart,
+    previousReportExists: Boolean(previousReport),
+    previousMetricValues: matchPreviousMetricValues(
+      report.platforms,
+      previousPlatforms,
+    ),
+    previousLeadSourceValues: matchPreviousLeadSourceValues(
+      report.leadSources,
+      previousLeadSources,
+    ),
+  };
+}
+
+export async function getReportDashboardData(
+  id: string,
+): Promise<ReportDashboardData | null> {
+  const editorData = await getReportEditorData(id);
+  if (!editorData) return null;
+
+  return buildReportDashboardData(
+    editorData,
+    getClientLogoUrl(editorData.report.client_logo_url_snapshot),
+  );
+}
+
+export async function getReportPublicLink(reportId: string) {
+  const supabase = await requireAuthenticatedClient();
+  const { data, error } = await supabase
+    .from("report_public_links")
+    .select("token, is_active, expires_at, revoked_at")
+    .eq("report_id", reportId)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return data;
+}

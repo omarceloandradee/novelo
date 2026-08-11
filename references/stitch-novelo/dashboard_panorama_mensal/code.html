@@ -1,0 +1,177 @@
+<html lang="pt-br"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={theme:{extend:{"colors":{"on-primary":"#ffffff","on-tertiary-fixed-variant":"#444173","on-secondary-fixed":"#1b1b25","tertiary-container":"#484577","surface-variant":"#e1e3e4","background":"#f8f9fa","primary-container":"#4c3e91","on-background":"#191c1d","outline":"#797582","on-surface":"#191c1d","primary-fixed":"#e6deff","on-secondary-fixed-variant":"#464651","error-container":"#ffdad6","on-error":"#ffffff","inverse-surface":"#2e3132","surface-bright":"#f8f9fa","primary-fixed-dim":"#c9beff","surface-container-low":"#f3f4f5","inverse-on-surface":"#f0f1f2","on-tertiary-fixed":"#181445","tertiary-fixed-dim":"#c4c1fb","primary":"#352579","surface-container-lowest":"#ffffff","on-error-container":"#93000a","surface-container":"#edeeef","surface-tint":"#6052a6","surface-container-highest":"#e1e3e4","on-primary-container":"#beb1ff","surface-dim":"#d9dadb","on-primary-fixed-variant":"#48398c","surface-container-high":"#e7e8e9","secondary":"#5e5d69","surface":"#f8f9fa","on-primary-fixed":"#1b0260","error":"#ba1a1a","outline-variant":"#c9c4d3","secondary-fixed-dim":"#c7c5d3","on-secondary":"#ffffff","tertiary-fixed":"#e3dfff","on-secondary-container":"#62616e","secondary-fixed":"#e3e1ef","on-surface-variant":"#484551","on-tertiary-container":"#b9b5ef","on-tertiary":"#ffffff","tertiary":"#312e5f","secondary-container":"#e1deed","inverse-primary":"#c9beff"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"card-padding":"24px","base":"8px","sidebar-width":"280px","container-margin":"32px","gutter":"24px"},"fontFamily":{"body-lg":["Plus Jakarta Sans"],"body-sm":["Plus Jakarta Sans"],"headline-xl-mobile":["Hanken Grotesk"],"headline-md":["Hanken Grotesk"],"display-lg":["Hanken Grotesk"],"label-caps":["Hanken Grotesk"],"headline-xl":["Hanken Grotesk"]},"fontSize":{"body-lg":["16px",{"lineHeight":"1.6","fontWeight":"400"}],"body-sm":["14px",{"lineHeight":"1.5","fontWeight":"400"}],"headline-xl-mobile":["24px",{"lineHeight":"1.2","fontWeight":"700"}],"headline-md":["20px",{"lineHeight":"1.4","fontWeight":"600"}],"display-lg":["48px",{"lineHeight":"1.1","letterSpacing":"-0.02em","fontWeight":"700"}],"label-caps":["12px",{"lineHeight":"1","letterSpacing":"0.08em","fontWeight":"700"}],"headline-xl":["32px",{"lineHeight":"1.2","letterSpacing":"-0.01em","fontWeight":"700"}]}}}}</script><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600&amp;family=Hanken+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-background font-body-lg text-on-background"><aside class="fixed left-0 top-0 h-full w-[280px] bg-primary text-on-primary z-50 flex flex-col shadow-xl"><div class="p-sidebar-width/10 px-8 py-10 flex items-center gap-3"><span class="material-symbols-outlined text-primary-fixed text-3xl">webhook</span><span class="font-headline-xl text-headline-xl tracking-tight">Novelo</span></div><nav class="flex-1 px-4 mt-4 space-y-2" data-active-classes="bg-primary-container text-on-primary-container font-semibold"><a aria-current="page" class="flex items-center px-4 py-3 rounded-xl transition-all duration-200 group bg-primary-container text-on-primary-container font-semibold" data-path="dashboard" href="#"><span class="material-symbols-outlined mr-4 opacity-80 group-hover:opacity-100">dashboard</span><span class="font-body-lg">Dashboard</span></a><a class="flex items-center px-4 py-3 rounded-xl text-primary-fixed/70 hover:bg-primary-container/30 hover:text-on-primary transition-all duration-200 group" data-path="clientes" href="#"><span class="material-symbols-outlined mr-4 opacity-80 group-hover:opacity-100">group</span><span class="font-body-lg">Clientes</span></a><a class="flex items-center px-4 py-3 rounded-xl text-primary-fixed/70 hover:bg-primary-container/30 hover:text-on-primary transition-all duration-200 group" data-path="relatorios" href="#"><span class="material-symbols-outlined mr-4 opacity-80 group-hover:opacity-100">analytics</span><span class="font-body-lg">Relatórios</span></a><a class="flex items-center px-4 py-3 rounded-xl text-primary-fixed/70 hover:bg-primary-container/30 hover:text-on-primary transition-all duration-200 group" data-path="configuracoes" href="#"><span class="material-symbols-outlined mr-4 opacity-80 group-hover:opacity-100">settings</span><span class="font-body-lg">Configurações</span></a></nav><div class="mt-auto p-4 border-t border-primary-container/30"><div class="flex items-center gap-3 px-2 py-3 mb-2"><div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center"><span class="material-symbols-outlined text-primary text-[20px]">person</span></div><div class="flex flex-col truncate"><span class="text-body-sm font-semibold text-on-primary">Paola Batista</span><span class="text-[11px] text-primary-fixed/60 uppercase tracking-wider font-label-caps">Administrador</span></div></div><button class="w-full flex items-center px-4 py-3 rounded-xl text-error-container hover:bg-error/20 transition-colors group"><span class="material-symbols-outlined mr-4">logout</span><span class="font-body-sm font-semibold">Sair da Conta</span></button></div></aside><div class="pl-[280px]"><header class="fixed top-0 left-[280px] right-0 h-20 bg-surface/80 backdrop-blur-md z-40 px-container-margin flex items-center justify-between"><div class="flex items-center gap-4 text-on-surface-variant"><span class="material-symbols-outlined">menu_open</span><h1 class="font-headline-md text-headline-md text-on-surface">Painel de Controle</h1></div><div class="flex items-center gap-6"><div class="flex items-center gap-2 text-on-surface-variant cursor-pointer"><span class="material-symbols-outlined">search</span><span class="text-body-sm">Pesquisar...</span></div><div class="flex items-center gap-4"><button class="p-2 rounded-full hover:bg-surface-container-high transition-colors"><span class="material-symbols-outlined text-on-surface-variant">notifications</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="relative pt-20 min-h-screen bg-background p-container-margin"><div class="flex flex-col w-full max-w-[1440px] mx-auto pb-12">
+<!-- Header Section -->
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8 px-4 sm:px-0">
+<div class="space-y-2">
+<span class="font-label-caps text-label-caps text-primary tracking-widest uppercase">Visão Operacional</span>
+<h2 class="font-display-lg text-display-lg text-on-background">Seu panorama mensal</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">Uma visão organizada da operação de relatórios da agência.</p>
+</div>
+<button class="flex items-center gap-2 bg-surface-container-high text-on-surface px-4 py-2.5 rounded-lg hover:bg-surface-variant transition-colors self-start sm:self-auto shadow-sm">
+<span class="material-symbols-outlined text-[20px]">calendar_month</span>
+<span class="font-body-sm font-semibold">Mês atual</span>
+</button>
+</div>
+<!-- Main Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Large Hero Card: Relatórios do mês -->
+<div class="lg:col-span-8 bg-primary-container text-on-primary-container rounded-[24px] p-8 flex flex-col justify-between relative overflow-hidden shadow-xl min-h-[420px] group">
+<!-- Decorative Background Element -->
+<div class="absolute -right-20 -top-20 w-[400px] h-[400px] bg-gradient-to-br from-primary-fixed/20 to-transparent rounded-full blur-3xl pointer-events-none"></div>
+<div class="relative z-10 flex justify-between items-start mb-8">
+<div>
+<span class="font-label-caps text-label-caps text-primary-fixed-dim uppercase tracking-wider block mb-2">Ritmo da Operação</span>
+<h3 class="font-headline-xl text-headline-xl text-on-primary">Relatórios do mês</h3>
+</div>
+<div class="bg-primary/40 backdrop-blur-sm px-3 py-1.5 rounded-full text-primary-fixed text-xs font-semibold">
+                    Placeholder
+                </div>
+</div>
+<div class="relative z-10 flex-grow flex items-center mb-8">
+<div>
+<div class="font-display-lg text-[96px] leading-none text-on-primary font-bold tracking-tighter mb-4">18</div>
+<p class="font-body-sm text-primary-fixed-dim max-w-xs leading-relaxed">Período atual. A conexão com dados reais será feita em uma etapa futura.</p>
+</div>
+<!-- Minimalist Bar Chart -->
+<div class="flex-grow flex items-end justify-end h-32 gap-2 pr-4 opacity-80 group-hover:opacity-100 transition-opacity duration-500">
+<div class="w-4 bg-primary-fixed/40 rounded-t-sm h-6"></div>
+<div class="w-4 bg-primary-fixed/40 rounded-t-sm h-10"></div>
+<div class="w-4 bg-primary-fixed/40 rounded-t-sm h-8"></div>
+<div class="w-4 bg-primary-fixed/60 rounded-t-sm h-14"></div>
+<div class="w-4 bg-primary-fixed/60 rounded-t-sm h-12"></div>
+<div class="w-4 bg-primary-fixed/60 rounded-t-sm h-16"></div>
+<div class="w-4 bg-primary-fixed/80 rounded-t-sm h-20"></div>
+<div class="w-4 bg-primary-fixed/80 rounded-t-sm h-24"></div>
+<div class="w-4 bg-primary-fixed rounded-t-sm h-32"></div>
+<div class="w-4 bg-primary-fixed rounded-t-sm h-28"></div>
+<div class="w-4 bg-primary-fixed rounded-t-sm h-30"></div>
+</div>
+</div>
+<!-- Stats Row -->
+<div class="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-4">
+<div class="bg-primary/40 backdrop-blur-md rounded-xl p-4 border border-primary-fixed/10">
+<span class="font-body-sm text-primary-fixed-dim block mb-1">Em preparação</span>
+<span class="font-headline-md text-headline-md text-on-primary">06</span>
+</div>
+<div class="bg-primary/40 backdrop-blur-md rounded-xl p-4 border border-primary-fixed/10">
+<span class="font-body-sm text-primary-fixed-dim block mb-1">Concluídos</span>
+<span class="font-headline-md text-headline-md text-on-primary">12</span>
+</div>
+<div class="bg-primary/40 backdrop-blur-md rounded-xl p-4 border border-primary-fixed/10">
+<span class="font-body-sm text-primary-fixed-dim block mb-1">Cobertura visual</span>
+<span class="font-headline-md text-headline-md text-on-primary">100%</span>
+</div>
+</div>
+</div>
+<!-- Right Column Cards -->
+<div class="lg:col-span-4 flex flex-col gap-6">
+<!-- Clientes Ativos Card -->
+<div class="bg-surface rounded-[24px] p-card-padding shadow-[0_4px_20px_rgba(76,62,145,0.06)] flex flex-col justify-between flex-1 relative overflow-hidden group hover:shadow-[0_8px_30px_rgba(76,62,145,0.1)] transition-shadow duration-300">
+<div class="flex justify-between items-start mb-6">
+<div class="w-12 h-12 bg-primary-fixed rounded-full flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-300">
+<span class="material-symbols-outlined">group</span>
+</div>
+<div class="bg-surface-container-high px-3 py-1 rounded-full text-on-surface-variant text-xs font-semibold">
+                        Placeholder
+                    </div>
+</div>
+<div>
+<div class="font-display-lg text-display-lg text-on-surface mb-2">24</div>
+<h4 class="font-headline-md text-headline-md text-on-surface mb-1">Clientes ativos</h4>
+<p class="font-body-sm text-on-surface-variant">Carteira acompanhada</p>
+</div>
+<div class="absolute -bottom-10 -right-10 w-32 h-32 bg-primary-fixed/30 rounded-full blur-2xl pointer-events-none"></div>
+</div>
+<!-- Relatórios Pendentes Card -->
+<div class="bg-primary-fixed-dim/20 rounded-[24px] p-card-padding shadow-sm flex flex-col justify-between flex-1 relative overflow-hidden group hover:bg-primary-fixed-dim/30 transition-colors duration-300">
+<div class="flex justify-between items-start mb-6">
+<div class="w-10 h-10 bg-primary text-on-primary rounded-full flex items-center justify-center shadow-md">
+<span class="material-symbols-outlined text-[20px]">schedule</span>
+</div>
+<span class="material-symbols-outlined text-primary/40 group-hover:text-primary transition-colors">arrow_outward</span>
+</div>
+<div>
+<div class="font-display-lg text-display-lg text-primary mb-2">6</div>
+<h4 class="font-headline-md text-headline-md text-on-background mb-1">Relatórios pendentes</h4>
+<p class="font-body-sm text-primary/70">Aguardando finalização</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Section -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+<!-- Relatórios Publicados -->
+<div class="lg:col-span-4 bg-surface rounded-[24px] p-card-padding shadow-[0_4px_20px_rgba(76,62,145,0.06)] flex flex-col justify-center">
+<div class="flex items-center gap-4 mb-6">
+<div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">check_circle</span>
+</div>
+<div>
+<div class="font-headline-xl text-headline-xl text-on-surface leading-none">12</div>
+<div class="font-body-sm font-semibold text-on-surface-variant mt-1">Relatórios publicados</div>
+</div>
+</div>
+<div class="space-y-2">
+<div class="h-2 w-full bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full w-3/4 relative">
+<div class="absolute inset-0 bg-white/20 w-full animate-[shimmer_2s_infinite]"></div>
+</div>
+</div>
+<p class="font-body-sm text-on-surface-variant text-xs">Disponíveis para consulta</p>
+</div>
+</div>
+<!-- Atividade dos relatórios -->
+<div class="lg:col-span-8 bg-surface rounded-[24px] p-card-padding shadow-[0_4px_20px_rgba(76,62,145,0.06)]">
+<div class="flex justify-between items-center mb-8">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-primary-fixed-dim/30 text-primary rounded-xl flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">analytics</span>
+</div>
+<div>
+<h4 class="font-headline-md text-headline-md text-on-surface">Atividade dos relatórios</h4>
+<p class="font-body-sm text-on-surface-variant">Área preparada para dados reais</p>
+</div>
+</div>
+<div class="bg-surface-container-low px-4 py-1.5 rounded-full text-on-surface-variant text-sm font-semibold border border-surface-variant">
+                    Demonstração
+                </div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<!-- Step 1 -->
+<div class="bg-background rounded-xl p-5 border border-surface-container hover:border-primary-fixed transition-colors">
+<div class="flex justify-between items-start mb-4">
+<div class="w-6 h-6 border-2 border-primary-fixed border-dashed rounded-full flex items-center justify-center animate-[spin_4s_linear_infinite]"></div>
+<span class="font-label-caps text-label-caps text-on-surface-variant">01</span>
+</div>
+<h5 class="font-headline-md text-base text-on-surface mb-1">Criação</h5>
+<p class="font-body-sm text-on-surface-variant text-xs">Fluxo estrutural preparado</p>
+</div>
+<!-- Step 2 -->
+<div class="bg-background rounded-xl p-5 border border-surface-container hover:border-primary-fixed transition-colors">
+<div class="flex justify-between items-start mb-4">
+<div class="w-6 h-6 border-2 border-primary-fixed border-dashed rounded-full flex items-center justify-center animate-[spin_4s_linear_infinite_reverse]"></div>
+<span class="font-label-caps text-label-caps text-on-surface-variant">02</span>
+</div>
+<h5 class="font-headline-md text-base text-on-surface mb-1">Preenchimento</h5>
+<p class="font-body-sm text-on-surface-variant text-xs">Fluxo estrutural preparado</p>
+</div>
+<!-- Step 3 -->
+<div class="bg-background rounded-xl p-5 border border-surface-container hover:border-primary-fixed transition-colors">
+<div class="flex justify-between items-start mb-4">
+<div class="w-6 h-6 border-2 border-primary-fixed border-dashed rounded-full flex items-center justify-center animate-[spin_4s_linear_infinite]"></div>
+<span class="font-label-caps text-label-caps text-on-surface-variant">03</span>
+</div>
+<h5 class="font-headline-md text-base text-on-surface mb-1">Publicação</h5>
+<p class="font-body-sm text-on-surface-variant text-xs">Fluxo estrutural preparado</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<style>
+    @keyframes shimmer {
+        100% {
+            transform: translateX(100%);
+        }
+    }
+</style></main></div></body></html>
