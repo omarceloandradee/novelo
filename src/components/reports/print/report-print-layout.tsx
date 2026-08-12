@@ -201,7 +201,15 @@ function PrintCover({ data }: { data: ReportDashboardData }) {
   );
 }
 
-function PrintExecutiveSummary({ data, page }: { data: ReportDashboardData; page: number }) {
+function PrintExecutiveSummary({
+  data,
+  page,
+  periodHeading,
+}: {
+  data: ReportDashboardData;
+  page: number;
+  periodHeading?: string;
+}) {
   const comparableTotal = data.overview.positiveCount + data.overview.negativeCount + data.overview.neutralCount;
   const distribution = [
     { label: "Positivos", value: data.overview.positiveCount, Icon: TrendingUp, tone: "positive" },
@@ -211,9 +219,17 @@ function PrintExecutiveSummary({ data, page }: { data: ReportDashboardData; page
 
   return (
     <section className="print-page">
-      <header className="print-page-heading">
-        <p className="print-overline">Resumo executivo</p>
-        <h2>Visão geral do período</h2>
+      <header
+        className={cn(
+          "print-page-heading",
+          periodHeading && "consolidated-print-period-heading",
+        )}
+      >
+        <p className="print-overline">
+          {periodHeading ? "Período" : "Resumo executivo"}
+        </p>
+        {periodHeading ? <span className="consolidated-print-period-rule" aria-hidden="true" /> : null}
+        {periodHeading ? <h2>{periodHeading}</h2> : <h2>Visão geral do período</h2>}
         <p>Leitura consolidada dos indicadores disponíveis em {data.report.periodLabel}.</p>
       </header>
       <div className="mt-8 grid grid-cols-[1.25fr_0.75fr] gap-5">
@@ -266,14 +282,22 @@ function PrintLeadSourcesPage({ data, sources, page, continuation }: { data: Rep
   );
 }
 
-export function ReportPrintLayout({ data }: { data: ReportDashboardData }) {
+export function ReportPrintLayout({
+  data,
+  showCover = true,
+  periodHeading,
+}: {
+  data: ReportDashboardData;
+  showCover?: boolean;
+  periodHeading?: string;
+}) {
   const platformPages = data.platforms.flatMap((platform) => chunkPrintItems(platform.metrics).map((metrics, index) => ({ platform, metrics, continuation: index > 0 })));
   const leadPages = data.leadSources.length > 0 ? chunkPrintItems(data.leadSources) : [];
 
   return (
     <article className="print-document public-report-light" style={data.client.accentColor ? { "--report-accent": data.client.accentColor } as CSSProperties : undefined}>
-      <PrintCover data={data} />
-      <PrintExecutiveSummary data={data} page={2} />
+      {showCover ? <PrintCover data={data} /> : null}
+      <PrintExecutiveSummary data={data} page={2} periodHeading={periodHeading} />
       {platformPages.map((entry, index) => (
         <PrintPlatformPage key={`${entry.platform.id}-${entry.metrics[0]?.id ?? "empty"}`} data={data} platform={entry.platform} metrics={entry.metrics} continuation={entry.continuation} page={index + 3} />
       ))}

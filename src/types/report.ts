@@ -16,6 +16,7 @@ export type ReportListItem = Pick<
   | "id"
   | "client_id"
   | "client_name_snapshot"
+  | "client_logo_url_snapshot"
   | "period_start"
   | "status"
   | "created_at"

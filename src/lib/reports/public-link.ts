@@ -8,6 +8,14 @@ export function getPublicReportPath(token: string) {
   return `/r/${encodeURIComponent(token)}`;
 }
 
+export function getPublicConsolidatedReportPath(token: string) {
+  if (!PUBLIC_REPORT_TOKEN_PATTERN.test(token)) {
+    throw new Error("Token p\u00fablico inv\u00e1lido.");
+  }
+
+  return `/c/${encodeURIComponent(token)}`;
+}
+
 export function isPublicReportAvailable(
   values: {
     status: "draft" | "complete" | "published";

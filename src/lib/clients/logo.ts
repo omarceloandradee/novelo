@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { removeClientLogoIfNoSnapshotReferences } from "@/lib/clients/logo-retention";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import type { Database } from "@/types/database";
 
@@ -106,18 +107,9 @@ export async function removeClientLogoIfUnreferenced(
   supabase: SupabaseClient<Database>,
   path: string | null,
 ) {
-  if (!path) return false;
-
-  const { count, error } = await supabase
-    .from("reports")
-    .select("id", { count: "exact", head: true })
-    .eq("client_logo_url_snapshot", path);
-
-  if (error) throw new Error(error.message);
-  if ((count ?? 0) > 0) return false;
-
-  await removeClientLogo(supabase, path);
-  return true;
+  return removeClientLogoIfNoSnapshotReferences(supabase, path, (logoPath) =>
+    removeClientLogo(supabase, logoPath),
+  );
 }
 
 export async function removeAllClientLogos(

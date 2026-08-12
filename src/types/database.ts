@@ -18,6 +18,7 @@ export type PerformanceDirection =
   | "neutral";
 export type ComparisonMode = "percentage" | "absolute" | "none";
 export type ReportStatus = "draft" | "complete" | "published";
+export type ConsolidatedReportStatus = "draft" | "published";
 export type ThemePreference = "light" | "dark" | "system";
 export type AppUserRole = "admin" | "member";
 
@@ -390,6 +391,136 @@ export type Database = {
           },
         ];
       };
+      consolidated_reports: {
+        Row: {
+          id: string;
+          client_id: string;
+          title: string;
+          status: ConsolidatedReportStatus;
+          client_name_snapshot: string;
+          client_logo_url_snapshot: string | null;
+          client_primary_color_snapshot: string | null;
+          client_website_snapshot: string | null;
+          published_payload: Json | null;
+          published_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          title: string;
+          status?: ConsolidatedReportStatus;
+          client_name_snapshot: string;
+          client_logo_url_snapshot?: string | null;
+          client_primary_color_snapshot?: string | null;
+          client_website_snapshot?: string | null;
+          published_payload?: Json | null;
+          published_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_id?: string;
+          title?: string;
+          status?: ConsolidatedReportStatus;
+          client_name_snapshot?: string;
+          client_logo_url_snapshot?: string | null;
+          client_primary_color_snapshot?: string | null;
+          client_website_snapshot?: string | null;
+          published_payload?: Json | null;
+          published_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consolidated_reports_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      consolidated_report_items: {
+        Row: {
+          consolidated_report_id: string;
+          report_id: string;
+          client_id: string;
+          created_at: string;
+        };
+        Insert: {
+          consolidated_report_id: string;
+          report_id: string;
+          client_id: string;
+          created_at?: string;
+        };
+        Update: {
+          consolidated_report_id?: string;
+          report_id?: string;
+          client_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consolidated_report_items_consolidated_report_client_fkey";
+            columns: ["consolidated_report_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "consolidated_reports";
+            referencedColumns: ["id", "client_id"];
+          },
+          {
+            foreignKeyName: "consolidated_report_items_report_client_fkey";
+            columns: ["report_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "reports";
+            referencedColumns: ["id", "client_id"];
+          },
+        ];
+      };
+      consolidated_report_public_links: {
+        Row: {
+          id: string;
+          consolidated_report_id: string;
+          token: string;
+          is_active: boolean;
+          expires_at: string | null;
+          created_at: string;
+          updated_at: string;
+          revoked_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          consolidated_report_id: string;
+          token: string;
+          is_active?: boolean;
+          expires_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          revoked_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          consolidated_report_id?: string;
+          token?: string;
+          is_active?: boolean;
+          expires_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          revoked_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consolidated_report_public_links_consolidated_report_id_fkey";
+            columns: ["consolidated_report_id"];
+            isOneToOne: true;
+            referencedRelation: "consolidated_reports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       report_platforms: {
         Row: {
           id: string;
@@ -630,6 +761,34 @@ export type Database = {
       };
       get_public_report_payload: {
         Args: { p_token: string };
+        Returns: Json;
+      };
+      get_public_consolidated_report_payload: {
+        Args: { p_token: string };
+        Returns: Json | null;
+      };
+      create_consolidated_report_draft: {
+        Args: { p_client_id: string; p_title: string; p_report_ids: string[] };
+        Returns: string;
+      };
+      update_consolidated_report_draft: {
+        Args: {
+          p_consolidated_report_id: string;
+          p_title: string;
+          p_report_ids: string[];
+        };
+        Returns: string;
+      };
+      publish_consolidated_report: {
+        Args: { p_consolidated_report_id: string; p_token: string };
+        Returns: Json;
+      };
+      unpublish_consolidated_report: {
+        Args: { p_consolidated_report_id: string };
+        Returns: Json;
+      };
+      regenerate_consolidated_report_public_link: {
+        Args: { p_consolidated_report_id: string; p_token: string };
         Returns: Json;
       };
     };

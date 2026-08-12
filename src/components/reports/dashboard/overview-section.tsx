@@ -7,9 +7,18 @@ import {
 } from "lucide-react";
 
 import { IconBox, SectionHeading } from "@/components/shared/product-ui";
+import { getReportSectionId } from "@/lib/reports/anchors";
 import type { ReportDashboardOverview } from "@/types/report-dashboard";
 
-export function OverviewSection({ overview }: { overview: ReportDashboardOverview }) {
+export function OverviewSection({
+  overview,
+  idPrefix,
+}: {
+  overview: ReportDashboardOverview;
+  idPrefix?: string;
+}) {
+  const sectionId = getReportSectionId("visao-geral", idPrefix);
+  const titleId = getReportSectionId("overview-title", idPrefix);
   const comparableTotal = overview.positiveCount + overview.negativeCount + overview.neutralCount;
   const distribution = [
     { label: "Positivos", value: overview.positiveCount, className: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-300" },
@@ -18,8 +27,9 @@ export function OverviewSection({ overview }: { overview: ReportDashboardOvervie
   ];
 
   return (
-    <section id="visao-geral" className="scroll-mt-28 space-y-5" aria-labelledby="overview-title">
+    <section id={sectionId} className="scroll-mt-28 space-y-5" aria-labelledby={titleId}>
       <SectionHeading
+        id={titleId}
         eyebrow="Resumo executivo"
         title="Visão geral"
         description="Leitura consolidada dos indicadores disponíveis neste período."

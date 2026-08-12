@@ -11,7 +11,7 @@ export default function ReportsError({ reset }: { reset: () => void }) {
       <CircleAlert aria-hidden="true" />
       <AlertTitle>Não foi possível carregar os relatórios</AlertTitle>
       <AlertDescription>
-        Verifique se a migration da Fase 3 foi aplicada e tente novamente.
+        Tente novamente.
         <Button variant="outline" size="sm" className="mt-4" onClick={reset}>
           Tentar novamente
         </Button>
@@ -19,4 +19,3 @@ export default function ReportsError({ reset }: { reset: () => void }) {
     </Alert>
   );
 }
-

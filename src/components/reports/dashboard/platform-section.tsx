@@ -7,22 +7,27 @@ import { DeferredPlatformComparisonCharts } from "@/components/reports/dashboard
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { IconBox } from "@/components/shared/product-ui";
 import { Badge } from "@/components/ui/badge";
+import { getReportSectionId } from "@/lib/reports/anchors";
 import type { ReportDashboardPlatform } from "@/types/report-dashboard";
 
 export function PlatformSection({
   platform,
   currentPeriodLabel,
   previousPeriodLabel,
+  idPrefix,
 }: {
   platform: ReportDashboardPlatform;
   currentPeriodLabel: string;
   previousPeriodLabel: string;
+  idPrefix?: string;
 }) {
+  const sectionId = getReportSectionId(`plataforma-${platform.slug}`, idPrefix);
+  const titleId = getReportSectionId(`platform-title-${platform.id}`, idPrefix);
   return (
     <section
-      id={`plataforma-${platform.slug}`}
+      id={sectionId}
       className="surface-panel report-section scroll-mt-28 p-4 sm:p-6 lg:p-8"
-      aria-labelledby={`platform-title-${platform.id}`}
+      aria-labelledby={titleId}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
@@ -31,7 +36,7 @@ export function PlatformSection({
           </span>
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Módulo de performance</p>
-            <h2 id={`platform-title-${platform.id}`} className="font-heading mt-1 text-3xl font-bold tracking-[-0.045em] text-primary">
+            <h2 id={titleId} className="font-heading mt-1 text-3xl font-bold tracking-[-0.045em] text-primary">
               {platform.name}
             </h2>
           </div>

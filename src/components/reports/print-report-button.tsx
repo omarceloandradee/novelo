@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 export function PrintReportButton({
   variant = "outline",
   printPath,
+  label = "Exportar PDF",
 }: {
   variant?: "default" | "outline" | "secondary" | "ghost";
   printPath?: string;
+  label?: string;
 }) {
   const router = useRouter();
 
@@ -31,7 +33,7 @@ export function PrintReportButton({
   return (
     <Button type="button" variant={variant} onClick={handlePrint}>
       <Printer aria-hidden="true" />
-      Exportar PDF
+      {label}
     </Button>
   );
 }

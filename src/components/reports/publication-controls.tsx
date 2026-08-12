@@ -198,6 +198,7 @@ export function PublicationControls({
             checked={allowUnpublishedPreviousComparison}
             disabled={isPending}
             onCheckedChange={savePublicationComparison}
+            className="!border-primary/20 opacity-100 shadow-sm transition-colors data-unchecked:!bg-novelo-lavender dark:data-unchecked:!bg-novelo-violet/45 data-checked:!bg-primary"
             aria-label="Exibir comparativos do mês anterior mesmo que ele não esteja publicado"
           />
         </div>

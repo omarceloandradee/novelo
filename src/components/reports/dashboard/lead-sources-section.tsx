@@ -4,6 +4,7 @@ import { ComparisonIndicator } from "@/components/reports/comparison-indicator";
 import { DeferredLeadSourcesChart } from "@/components/reports/dashboard/deferred-charts";
 import { IconBox, SectionHeading } from "@/components/shared/product-ui";
 import { formatComparisonValue, formatMetricValue } from "@/lib/reports/value-format";
+import { getReportSectionId } from "@/lib/reports/anchors";
 import type { ReportDashboardLeadSource } from "@/types/report-dashboard";
 
 const percentageFormatter = new Intl.NumberFormat("pt-BR", {
@@ -16,20 +17,24 @@ export function LeadSourcesSection({
   total,
   filledSourceCount,
   currentPeriodLabel,
+  idPrefix,
 }: {
   sources: ReportDashboardLeadSource[];
   total: number;
   filledSourceCount: number;
   currentPeriodLabel: string;
+  idPrefix?: string;
 }) {
+  const sectionId = getReportSectionId("origens-de-leads", idPrefix);
+  const titleId = getReportSectionId("lead-sources-title", idPrefix);
   return (
     <section
-      id="origens-de-leads"
+      id={sectionId}
       className="surface-panel report-section scroll-mt-28 p-5 sm:p-7 lg:p-9"
-      aria-labelledby="lead-sources-title"
+      aria-labelledby={titleId}
     >
       <SectionHeading
-        id="lead-sources-title"
+        id={titleId}
         eyebrow="Aquisição"
         title="Origem dos Leads"
         description="Participação, volume e comparação das fontes que geraram oportunidades no período."

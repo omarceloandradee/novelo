@@ -3,20 +3,26 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Files,
   Plus,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ClientLogo } from "@/components/clients/client-logo";
 import { DeleteReportDialog } from "@/components/reports/delete-report-dialog";
+import { ConsolidatedReportsList } from "@/components/reports/consolidated-reports-list";
 import { ReportStatusBadge } from "@/components/reports/report-status";
+import { ReportsLibraryTabs } from "@/components/reports/reports-library-tabs";
 import { ReportsFilters } from "@/components/reports/reports-filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { AppSurface, IconBox, ToolbarSurface } from "@/components/shared/product-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getAllClientOptions } from "@/lib/data/clients";
+import { listConsolidatedReports } from "@/lib/data/consolidated-reports";
 import { getReports, getReportYears } from "@/lib/data/reports";
+import { getClientLogoUrl } from "@/lib/clients/logo";
 import { formatReportDate, formatReportPeriod } from "@/lib/reports/format";
 import { getPublicReportPath } from "@/lib/reports/public-link";
 import { reportFiltersSchema } from "@/lib/validations/report";
@@ -32,9 +38,67 @@ export default async function ReportsPage({
     year?: string;
     status?: string;
     statusMessage?: string;
+    tipo?: string;
   }>;
 }) {
   const rawFilters = await searchParams;
+  const isConsolidatedTab = rawFilters.tipo === "consolidados";
+
+  if (isConsolidatedTab) {
+    const consolidatedReports = await listConsolidatedReports();
+
+    return (
+      <div className="space-y-7">
+        <PageHeader
+          title="Relatórios"
+          description="Crie, acompanhe e publique os ciclos mensais dos clientes."
+          action={
+            <Button asChild>
+              <Link href="/relatorios/consolidados/novo">
+                <Plus aria-hidden="true" />Novo consolidado
+              </Link>
+            </Button>
+          }
+        />
+
+        <ReportsLibraryTabs activeTab="consolidated" />
+
+        {rawFilters.statusMessage === "consolidatedDeleted" ? (
+          <Alert className="border-emerald-200 bg-emerald-50 dark:border-emerald-400/25 dark:bg-emerald-400/10">
+            <AlertDescription className="text-foreground">
+              Relatório consolidado excluído com sucesso.
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        <AppSurface>
+          <div className="space-y-5 p-6 sm:p-8">
+            <ToolbarSurface className="bg-transparent p-0 sm:items-start">
+              <div className="flex items-center gap-4">
+                <IconBox icon={Files} tone="violet" />
+                <div>
+                  <p className="font-heading text-lg font-semibold">Consolidados</p>
+                  <p className="text-xs text-muted-foreground">
+                    {consolidatedReports.length}{" "}
+                    {consolidatedReports.length === 1
+                      ? "consolidado"
+                      : "consolidados"}
+                  </p>
+                </div>
+              </div>
+              <Button variant="secondary" size="sm" className="h-9" asChild>
+                <Link href="/relatorios/consolidados/novo">
+                  <Plus aria-hidden="true" />Novo consolidado
+                </Link>
+              </Button>
+            </ToolbarSurface>
+          </div>
+          <ConsolidatedReportsList reports={consolidatedReports} />
+        </AppSurface>
+      </div>
+    );
+  }
+
   const parsedFilters = reportFiltersSchema.safeParse({
     clientId: rawFilters.clientId,
     year: rawFilters.year,
@@ -64,6 +128,8 @@ export default async function ReportsPage({
           <Link href="/relatorios/novo"><Plus aria-hidden="true" />Novo relatório</Link>
         </Button>}
       />
+
+      <ReportsLibraryTabs activeTab="monthly" />
 
       {rawFilters.statusMessage === "deleted" ? (
         <Alert className="border-emerald-200 bg-emerald-50 dark:border-emerald-400/25 dark:bg-emerald-400/10">
@@ -106,9 +172,17 @@ export default async function ReportsPage({
                   >
                     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(15rem,1fr)_auto] lg:items-center">
                       <div className="flex min-w-0 items-center gap-4">
-                        <div className="grid size-13 shrink-0 place-items-center rounded-xl bg-card text-primary shadow-surface dark:text-white">
-                          <CalendarDays className="size-5" aria-hidden="true" />
-                        </div>
+                        {report.client_logo_url_snapshot ? (
+                          <ClientLogo
+                            name={report.client.name}
+                            url={getClientLogoUrl(report.client_logo_url_snapshot)}
+                            className="size-14 shrink-0 rounded-full bg-card"
+                          />
+                        ) : (
+                          <div className="grid size-13 shrink-0 place-items-center rounded-xl bg-card text-primary shadow-surface dark:text-white">
+                            <CalendarDays className="size-5" aria-hidden="true" />
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <h2 className="font-heading truncate font-semibold tracking-tight">{report.client.name}</h2>
                           <p className="mt-1 text-sm font-medium text-primary">{periodLabel}</p>

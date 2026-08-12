@@ -5,6 +5,7 @@ type ReportListQueryRow = Pick<
   | "id"
   | "client_id"
   | "client_name_snapshot"
+  | "client_logo_url_snapshot"
   | "period_start"
   | "status"
   | "created_at"
@@ -32,6 +33,7 @@ export function mapReportListItems(
       id: report.id,
       client_id: report.client_id,
       client_name_snapshot: report.client_name_snapshot,
+      client_logo_url_snapshot: report.client_logo_url_snapshot,
       period_start: report.period_start,
       status: report.status,
       created_at: report.created_at,

@@ -3,25 +3,33 @@
 import { useEffect, useState } from "react";
 
 import { PlatformIcon } from "@/components/shared/platform-icon";
+import { getReportSectionId } from "@/lib/reports/anchors";
 import { cn } from "@/lib/utils";
 import type { ReportDashboardPlatform } from "@/types/report-dashboard";
 
 type DashboardNavigationProps = {
   platforms: ReportDashboardPlatform[];
   hasLeadSources: boolean;
+  idPrefix?: string;
 };
 
 export function DashboardNavigation({
   platforms,
   hasLeadSources,
+  idPrefix,
 }: DashboardNavigationProps) {
-  const [activeSection, setActiveSection] = useState("visao-geral");
+  const overviewSectionId = getReportSectionId("visao-geral", idPrefix);
+  const [activeSection, setActiveSection] = useState(overviewSectionId);
 
   useEffect(() => {
     const sectionIds = [
-      "visao-geral",
-      ...platforms.map((platform) => `plataforma-${platform.slug}`),
-      ...(hasLeadSources ? ["origens-de-leads"] : []),
+      overviewSectionId,
+      ...platforms.map((platform) =>
+        getReportSectionId(`plataforma-${platform.slug}`, idPrefix),
+      ),
+      ...(hasLeadSources
+        ? [getReportSectionId("origens-de-leads", idPrefix)]
+        : []),
     ];
 
     const updateActiveSection = () => {
@@ -49,7 +57,7 @@ export function DashboardNavigation({
       window.removeEventListener("scroll", updateActiveSection);
       window.removeEventListener("resize", updateActiveSection);
     };
-  }, [hasLeadSources, platforms]);
+  }, [hasLeadSources, idPrefix, overviewSectionId, platforms]);
 
   const linkClassName = (sectionId: string, hasIcon = false) =>
     cn(
@@ -67,15 +75,18 @@ export function DashboardNavigation({
     >
       <div className="flex max-w-[calc(100vw-3rem)] gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <a
-          href="#visao-geral"
-          className={linkClassName("visao-geral")}
-          aria-current={activeSection === "visao-geral" ? "location" : undefined}
-          onClick={() => setActiveSection("visao-geral")}
+          href={`#${overviewSectionId}`}
+          className={linkClassName(overviewSectionId)}
+          aria-current={activeSection === overviewSectionId ? "location" : undefined}
+          onClick={() => setActiveSection(overviewSectionId)}
         >
           Visão geral
         </a>
         {platforms.map((platform) => {
-          const sectionId = `plataforma-${platform.slug}`;
+          const sectionId = getReportSectionId(
+            `plataforma-${platform.slug}`,
+            idPrefix,
+          );
           const isActive = activeSection === sectionId;
 
           return (
@@ -93,10 +104,10 @@ export function DashboardNavigation({
         })}
         {hasLeadSources ? (
           <a
-            href="#origens-de-leads"
-            className={linkClassName("origens-de-leads")}
-            aria-current={activeSection === "origens-de-leads" ? "location" : undefined}
-            onClick={() => setActiveSection("origens-de-leads")}
+            href={`#${getReportSectionId("origens-de-leads", idPrefix)}`}
+            className={linkClassName(getReportSectionId("origens-de-leads", idPrefix))}
+            aria-current={activeSection === getReportSectionId("origens-de-leads", idPrefix) ? "location" : undefined}
+            onClick={() => setActiveSection(getReportSectionId("origens-de-leads", idPrefix))}
           >
             Origem dos Leads
           </a>

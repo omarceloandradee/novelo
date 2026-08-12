@@ -5,7 +5,14 @@ import { ReportStatusBadge } from "@/components/reports/report-status";
 import { Brand } from "@/components/shared/brand";
 import type { ReportDashboardData } from "@/types/report-dashboard";
 
-export function ReportHeader({ data }: { data: ReportDashboardData }) {
+export function ReportHeader({
+  data,
+  embedded = false,
+}: {
+  data: ReportDashboardData;
+  embedded?: boolean;
+}) {
+  const Title = embedded ? "h3" : "h1";
   return (
     <header className="purple-surface report-avoid-break overflow-hidden rounded-3xl bg-primary-container p-6 text-white shadow-elevated sm:p-8 lg:p-10">
       <div>
@@ -27,9 +34,9 @@ export function ReportHeader({ data }: { data: ReportDashboardData }) {
                 <p className="mt-1 text-lg font-semibold text-white/92 sm:text-xl">{data.client.name}</p>
               </div>
             </div>
-            <h1 className="font-heading mt-9 max-w-3xl text-4xl font-bold leading-[1.02] tracking-[-0.06em] sm:text-5xl lg:text-6xl">
+            <Title className="font-heading mt-9 max-w-3xl text-4xl font-bold leading-[1.02] tracking-[-0.06em] sm:text-5xl lg:text-6xl">
               Relatório mensal<br />de marketing
-            </h1>
+            </Title>
             <div className="mt-7 flex items-center gap-3">
               <span className="h-1.5 w-12 rounded-full bg-[var(--report-accent)]" aria-hidden="true" />
               <span className="text-sm font-medium text-white/55">{data.report.periodLabel}</span>

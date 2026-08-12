@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 
 import { parsePublicReportPayload } from "../validations/public-report";
 import {
+  getPublicConsolidatedReportPath,
   getPublicReportPath,
   isPublicReportAvailable,
 } from "./public-link";
@@ -71,6 +72,13 @@ describe("getPublicReportPath", () => {
   it("formata somente tokens públicos válidos", () => {
     assert.equal(getPublicReportPath(token), `/r/${token}`);
     assert.throws(() => getPublicReportPath("report-id"));
+  });
+});
+
+describe("getPublicConsolidatedReportPath", () => {
+  it("formata somente tokens públicos válidos para a rota consolidada", () => {
+    assert.equal(getPublicConsolidatedReportPath(token), `/c/${token}`);
+    assert.throws(() => getPublicConsolidatedReportPath("consolidated-id"));
   });
 });
 

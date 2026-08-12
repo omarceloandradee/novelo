@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/reports/comparison.test.ts src/lib/reports/dashboard.test.ts src/lib/reports/public-link.test.ts src/lib/reports/value-format.test.ts src/lib/reports/print-layout.test.ts src/lib/reports/print-return-to.test.ts src/lib/reports/list.test.ts src/lib/clients/list.test.ts src/lib/validations/settings.test.ts src/lib/dashboard/overview.test.ts src/lib/auth/login-errors.test.ts src/lib/auth/app-access.test.ts"
+    "test": "tsx --test src/lib/reports/comparison.test.ts src/lib/reports/dashboard.test.ts src/lib/reports/public-link.test.ts src/lib/reports/value-format.test.ts src/lib/reports/print-layout.test.ts src/lib/reports/print-return-to.test.ts src/lib/reports/list.test.ts src/lib/clients/list.test.ts src/lib/clients/logo.test.ts src/lib/validations/settings.test.ts src/lib/validations/consolidated-report.test.ts src/lib/validations/consolidated-published-payload.test.ts src/lib/consolidated-reports/draft-transactions.test.ts src/lib/consolidated-reports/parent-lock-hardening.test.ts src/lib/consolidated-reports/publication-transactions.test.ts src/lib/consolidated-reports/published-payload.test.ts src/lib/consolidated-reports/publication-web.test.ts src/lib/consolidated-reports/model.test.ts src/lib/consolidated-reports/admin-flow.test.ts src/lib/dashboard/overview.test.ts src/lib/auth/login-errors.test.ts src/lib/auth/app-access.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "5.7.1",
