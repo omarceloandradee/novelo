@@ -117,8 +117,8 @@ test("normaliza o tÃ­tulo e rejeita versÃ£o desconhecida ou campos extras", 
   assert.equal(parseConsolidatedPublishedPayload(payload)?.title, "Consolidado Q2");
 
   const unsupportedVersion = clonePayload();
-  // @ts-expect-error Exercita a validaÃ§Ã£o de entrada desconhecida.
-  unsupportedVersion.version = 2;
+  // @ts-expect-error Exercita a validação de entrada desconhecida.
+  unsupportedVersion.version = 99;
   assert.equal(parseConsolidatedPublishedPayload(unsupportedVersion), null);
 
   const stringVersion = { ...clonePayload(), version: "1" };

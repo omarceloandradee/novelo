@@ -1,15 +1,16 @@
 "use client";
 
 import {
-  BarChart3,
   CheckCircle2,
   LoaderCircle,
+  RotateCcw,
   Save,
   TriangleAlert,
+  UsersRound,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { saveReportValuesAction } from "@/app/(dashboard)/relatorios/actions";
+import { reopenReportAction, saveReportValuesAction } from "@/app/(dashboard)/relatorios/actions";
 import { ComparisonIndicator } from "@/components/reports/comparison-indicator";
 import { ReportStatusBadge } from "@/components/reports/report-status";
 import { PlatformIcon } from "@/components/shared/platform-icon";
@@ -76,12 +77,16 @@ function getInitialMetricInputs(platforms: ReportPlatformSnapshot[]) {
 
 function getInitialLeadSourceInputs(leadSources: ReportLeadSource[]) {
   return Object.fromEntries(
-    leadSources.map((source) => [
-      source.id,
-      source.value === null
-        ? ""
-        : new Intl.NumberFormat("pt-BR").format(source.value),
-    ]),
+    leadSources.flatMap((source) =>
+      (source.metrics ?? []).map((metric) => [
+        metric.id,
+        formatEditableMetricValue(
+          metric.value,
+          metric.value_type,
+          metric.decimal_places,
+        ),
+      ]),
+    ),
   );
 }
 
@@ -131,34 +136,24 @@ export function ReportValuesEditor({
       const value = parsedValues.metricValues[metric.id];
       return value !== null && Number.isFinite(value);
     }).length;
-    const leadSourceFilled = leadSources.filter((source) => {
-      const value = parsedValues.leadValues[source.id];
-      return value !== null && Number.isInteger(value) && value >= 0;
+    const allLeadMetrics = leadSources.flatMap((source) => source.metrics ?? []);
+    const leadSourceFilled = allLeadMetrics.filter((metric) => {
+      const value = parsedValues.leadValues[metric.id];
+      return value !== null && Number.isFinite(value);
     }).length;
-    const total = metrics.length + leadSources.length;
+    const total = metrics.length + allLeadMetrics.length;
     const filled = metricFilled + leadSourceFilled;
 
     return {
       metricTotal: metrics.length,
       metricFilled,
-      leadSourceTotal: leadSources.length,
+      leadSourceTotal: allLeadMetrics.length,
       leadSourceFilled,
       percentage: total === 0 ? 100 : Math.round((filled / total) * 100),
       missingMetrics: metrics.length - metricFilled,
-      missingLeadSources: leadSources.length - leadSourceFilled,
+      missingLeadSources: allLeadMetrics.length - leadSourceFilled,
     };
   }, [leadSources, parsedValues, platforms]);
-
-  const currentLeadTotal = useMemo(
-    () =>
-      leadSources.reduce((total, source) => {
-        const value = parsedValues.leadValues[source.id];
-        return value !== null && Number.isInteger(value) && value >= 0
-          ? total + value
-          : total;
-      }, 0),
-    [leadSources, parsedValues.leadValues],
-  );
 
   function parsePayload(): ParsedPayload | null {
     const errors: Record<string, string> = {};
@@ -177,13 +172,21 @@ export function ReportValuesEditor({
         return { id: metric.id, value };
       }),
     );
-    const parsedLeadSources = leadSources.map((source) => {
-      const value = parsedValues.leadValues[source.id];
-      if (value !== null && (!Number.isInteger(value) || value < 0)) {
-        errors[source.id] = "Informe um número inteiro maior ou igual a zero.";
-      }
-      return { id: source.id, value };
-    });
+    const parsedLeadSources = leadSources.flatMap((source) =>
+      (source.metrics ?? []).map((metric) => {
+        const value = parsedValues.leadValues[metric.id];
+        if (value !== null && !Number.isFinite(value)) {
+          errors[metric.id] = "Informe um número válido no padrão brasileiro.";
+        } else if (
+          value !== null &&
+          metric.value_type === "integer" &&
+          !Number.isInteger(value)
+        ) {
+          errors[metric.id] = "Esta métrica aceita somente números inteiros.";
+        }
+        return { id: metric.id, value };
+      }),
+    );
 
     setFieldErrors(errors);
     if (Object.keys(errors).length) {
@@ -197,7 +200,22 @@ export function ReportValuesEditor({
     return { metrics, leadSources: parsedLeadSources } as ParsedPayload;
   }
 
-  async function persistValues(markComplete: boolean) {
+  async function handleReopen() {
+    setIsSaving(true);
+    setMessage(null);
+    const result = await reopenReportAction(reportId);
+    setIsSaving(false);
+
+    if (!result.success) {
+      setMessage({ type: "error", text: result.message });
+      return;
+    }
+
+    setStatus("draft");
+    setMessage({ type: "success", text: result.message ?? "Relatório reaberto para edição." });
+  }
+
+  async function persistValues(markComplete: boolean): Promise<boolean> {
     const payload = parsePayload();
     if (!payload) return false;
 
@@ -290,6 +308,33 @@ export function ReportValuesEditor({
             </div>
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            {status === "complete" ? (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" className="bg-card" disabled={isSaving}>
+                    <RotateCcw aria-hidden="true" />
+                    Reabrir para edição
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Reabrir este relatório para edição?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      O relatório voltará ao status Rascunho e todos os campos ficarão editáveis novamente. O link público (se existir) continuará funcionando até que você o despublique.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={isSaving}>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                      disabled={isSaving}
+                      onClick={() => void handleReopen()}
+                    >
+                      Reabrir relatório
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            ) : null}
             {status !== "complete" && status !== "published" ? (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -302,7 +347,7 @@ export function ReportValuesEditor({
                     <AlertDialogTitle>Concluir este relatório?</AlertDialogTitle>
                     <AlertDialogDescription>
                       {progress.missingMetrics + progress.missingLeadSources > 0
-                        ? `Existem ${progress.missingMetrics} métricas e ${progress.missingLeadSources} indicadores adicionais sem preenchimento. Deseja concluir mesmo assim? As alterações pendentes serão salvas.`
+                        ? `Existem ${progress.missingMetrics} métricas e ${progress.missingLeadSources} origens de leads sem preenchimento. Deseja concluir mesmo assim? As alterações pendentes serão salvas.`
                         : "Todos os campos estão preenchidos. As alterações pendentes serão salvas antes da conclusão."}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
@@ -435,86 +480,128 @@ export function ReportValuesEditor({
           <CardHeader className="px-5 pt-5 sm:px-6 sm:pt-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <IconBox icon={BarChart3} tone="lilac" />
+                <IconBox icon={UsersRound} tone="lilac" />
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Indicadores</p>
-                  <CardTitle className="mt-0.5 text-xl">Indicadores adicionais</CardTitle>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Aquisição</p>
+                  <CardTitle className="mt-0.5 text-xl">Origens de Leads</CardTitle>
                 </div>
               </div>
               <Badge variant="secondary">
-                Total atual: {new Intl.NumberFormat("pt-BR").format(currentLeadTotal)}
+                {leadSources.length} {leadSources.length === 1 ? "origem" : "origens"}
               </Badge>
             </div>
           </CardHeader>
-          <CardContent className="p-3 pt-1 sm:p-4 sm:pt-1">
-            <div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(7rem,0.7fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)] gap-4 px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground md:grid">
-              <span>Indicador</span>
-              <span>{previousPeriodLabel}</span>
-              <span>Mês atual</span>
-              <span>Variação</span>
-            </div>
-            <div className="space-y-2">
-              {leadSources.map((source) => {
-                const currentValue = parsedValues.leadValues[source.id];
-                const previousValue = previousLeadSourceValues[source.id] ?? null;
-                const comparison = calculateComparison({
-                  currentValue:
-                    currentValue !== null && Number.isInteger(currentValue) && currentValue >= 0
-                      ? currentValue
-                      : null,
-                  previousValue,
-                  comparisonMode: "percentage",
-                  performanceDirection: "higher_is_better",
-                });
-                const errorId = `lead-error-${source.id}`;
+          <CardContent className="p-3 pt-1 sm:p-4 sm:pt-1 space-y-6">
+            {leadSources.map((source) => (
+              <div key={source.id} className="space-y-3 rounded-2xl bg-surface-soft/40 p-4 ring-1 ring-border/40">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <span>{source.name}</span>
+                  <Badge variant="outline" className="text-[10px]">
+                    {source.metrics.length} {source.metrics.length === 1 ? "métrica" : "métricas"}
+                  </Badge>
+                </h3>
 
-                return (
-                  <div
-                    key={source.id}
-                    className="grid gap-3 rounded-xl bg-surface-soft/72 px-4 py-4 transition-colors hover:bg-accent/35 dark:hover:bg-accent/70 md:grid-cols-[minmax(0,1.35fr)_minmax(7rem,0.7fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)] md:items-center md:gap-4"
-                  >
-                    <p className="text-sm font-medium">{source.name}</p>
-                    <div>
-                      <p className="mb-1 text-xs font-medium text-muted-foreground md:hidden">
-                        {previousPeriodLabel}
-                      </p>
-                      <p className="text-sm tabular-nums">
-                        {formatMetricValue(previousValue, "integer", 0)}
-                      </p>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-medium text-muted-foreground md:sr-only" htmlFor={`lead-${source.id}`}>
-                        Mês atual — {source.name}
-                      </label>
-                      <Input
-                        id={`lead-${source.id}`}
-                        value={leadSourceInputs[source.id] ?? ""}
-                        onChange={(event) => updateLeadSource(source.id, event.target.value)}
-                        inputMode="numeric"
-                        placeholder="0"
-                        aria-invalid={Boolean(fieldErrors[source.id])}
-                        aria-describedby={fieldErrors[source.id] ? errorId : undefined}
-                        className="tabular-nums"
-                      />
-                      {fieldErrors[source.id] ? (
-                        <p id={errorId} className="mt-1 text-xs text-destructive">
-                          {fieldErrors[source.id]}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div>
-                      <p className="mb-1 text-xs font-medium text-muted-foreground md:hidden">
-                        Variação
-                      </p>
-                      <ComparisonIndicator
-                        state={comparison.state}
-                        value={formatComparisonValue(comparison, "integer", 0)}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                <div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(7rem,0.7fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)] gap-4 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground md:grid">
+                  <span>Métrica</span>
+                  <span>{previousPeriodLabel}</span>
+                  <span>Mês atual</span>
+                  <span>Variação</span>
+                </div>
+
+                <div className="space-y-2">
+                  {source.metrics.map((metric) => {
+                    const currentValue = parsedValues.leadValues[metric.id];
+                    const previousValue = previousLeadSourceValues[metric.id] ?? null;
+                    const comparison = calculateComparison({
+                      currentValue:
+                        currentValue !== null && Number.isFinite(currentValue)
+                          ? currentValue
+                          : null,
+                      previousValue,
+                      comparisonMode: metric.comparison_mode,
+                      performanceDirection: metric.performance_direction,
+                    });
+                    const errorId = `lead-metric-error-${metric.id}`;
+
+                    return (
+                      <div
+                        key={metric.id}
+                        className="grid gap-3 rounded-xl bg-card px-4 py-3.5 transition-colors hover:bg-accent/35 dark:hover:bg-accent/70 md:grid-cols-[minmax(0,1.35fr)_minmax(7rem,0.7fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)] md:items-center md:gap-4"
+                      >
+                        <div>
+                          <p className="text-sm font-medium">{metric.name}</p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {metric.value_type === "currency"
+                              ? "Valor monetário"
+                              : metric.value_type === "percentage"
+                                ? "Percentual"
+                                : "Valor numérico"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="mb-1 text-xs font-medium text-muted-foreground md:hidden">
+                            {previousPeriodLabel}
+                          </p>
+                          <p className="text-sm tabular-nums">
+                            {formatMetricValue(
+                              previousValue,
+                              metric.value_type,
+                              metric.decimal_places,
+                            )}
+                          </p>
+                        </div>
+                        <div>
+                          <label
+                            className="mb-1 block text-xs font-medium text-muted-foreground md:sr-only"
+                            htmlFor={`lead-metric-${metric.id}`}
+                          >
+                            Mês atual — {source.name} / {metric.name}
+                          </label>
+                          <Input
+                            id={`lead-metric-${metric.id}`}
+                            value={leadSourceInputs[metric.id] ?? ""}
+                            onChange={(event) =>
+                              updateLeadSource(metric.id, event.target.value)
+                            }
+                            inputMode={
+                              metric.value_type === "integer"
+                                ? "numeric"
+                                : "decimal"
+                            }
+                            placeholder={
+                              metric.value_type === "integer" ? "0" : "0,00"
+                            }
+                            aria-invalid={Boolean(fieldErrors[metric.id])}
+                            aria-describedby={
+                              fieldErrors[metric.id] ? errorId : undefined
+                            }
+                            className="tabular-nums"
+                          />
+                          {fieldErrors[metric.id] ? (
+                            <p id={errorId} className="mt-1 text-xs text-destructive">
+                              {fieldErrors[metric.id]}
+                            </p>
+                          ) : null}
+                        </div>
+                        <div>
+                          <p className="mb-1 text-xs font-medium text-muted-foreground md:hidden">
+                            Variação
+                          </p>
+                          <ComparisonIndicator
+                            state={comparison.state}
+                            value={formatComparisonValue(
+                              comparison,
+                              metric.value_type,
+                              metric.decimal_places,
+                            )}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </CardContent>
         </Card>
       ) : null}

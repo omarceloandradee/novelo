@@ -5,14 +5,14 @@ import { Brand } from "@/components/shared/brand";
 import { getClientLogoUrl } from "@/lib/clients/logo";
 import { buildConsolidatedPublishedDashboardData } from "@/lib/consolidated-reports/published-payload";
 import { formatReportPeriod } from "@/lib/reports/format";
-import type { ConsolidatedPublishedPayloadV1 } from "@/types/consolidated-report";
+import type { ConsolidatedPublishedPayload } from "@/types/consolidated-report";
 
 import { ReportPrintLayout } from "./report-print-layout";
 
 function ConsolidatedPrintCover({
   payload,
 }: {
-  payload: ConsolidatedPublishedPayloadV1;
+  payload: ConsolidatedPublishedPayload;
 }) {
   return (
     <section className="print-page print-cover">
@@ -69,7 +69,7 @@ function ConsolidatedPrintCover({
 export function ConsolidatedReportPrintLayout({
   payload,
 }: {
-  payload: ConsolidatedPublishedPayloadV1;
+  payload: ConsolidatedPublishedPayload;
 }) {
   return (
     <article className="print-document public-report-light">

@@ -19,6 +19,20 @@ export type ReportDashboardSourceMetric = {
   previousValue: number | null;
 };
 
+export type ReportDashboardSourceLeadSource = {
+  key: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+  valueType?: MetricValueType;
+  performanceDirection?: PerformanceDirection;
+  comparisonMode?: ComparisonMode;
+  decimalPlaces?: number;
+  currentValue?: number | null;
+  previousValue?: number | null;
+  metrics?: ReportDashboardSourceMetric[];
+};
+
 export type ReportDashboardSource = {
   report: {
     id?: string;
@@ -41,14 +55,7 @@ export type ReportDashboardSource = {
     sortOrder: number;
     metrics: ReportDashboardSourceMetric[];
   }[];
-  leadSources: {
-    key: string;
-    name: string;
-    slug: string;
-    sortOrder: number;
-    currentValue: number | null;
-    previousValue: number | null;
-  }[];
+  leadSources: ReportDashboardSourceLeadSource[];
 };
 
 export type ReportDashboardMetric = {
@@ -76,10 +83,34 @@ export type ReportDashboardPlatform = {
   chartGroups: ReportDashboardChartGroup[];
 };
 
+export type ReportDashboardLeadSourceMetric = {
+  id: string;
+  name: string;
+  slug: string;
+  valueType: MetricValueType;
+  performanceDirection: PerformanceDirection;
+  comparisonMode: ComparisonMode;
+  decimalPlaces: number;
+  currentValue: number | null;
+  previousValue: number | null;
+  comparison: ComparisonResult;
+};
+
+export type ReportDashboardLeadSourceGroup = {
+  id: string;
+  name: string;
+  slug: string;
+  metrics: ReportDashboardLeadSourceMetric[];
+};
+
 export type ReportDashboardLeadSource = {
   id: string;
   name: string;
   slug: string;
+  valueType: MetricValueType;
+  performanceDirection: PerformanceDirection;
+  comparisonMode: ComparisonMode;
+  decimalPlaces: number;
   currentValue: number | null;
   previousValue: number | null;
   sharePercentage: number | null;
@@ -113,6 +144,7 @@ export type ReportDashboardData = {
   overview: ReportDashboardOverview;
   platforms: ReportDashboardPlatform[];
   leadSources: ReportDashboardLeadSource[];
+  leadSourceGroups: ReportDashboardLeadSourceGroup[];
   leadTotal: number;
   filledLeadSourceCount: number;
 };

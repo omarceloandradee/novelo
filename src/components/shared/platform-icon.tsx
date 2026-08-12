@@ -73,7 +73,8 @@ export function PlatformIcon({
   }
 
   const fallbackSize: CSSProperties = { width: size, height: size };
-  const FallbackIcon = platform === "email" ? Mail : PanelsTopLeft;
+  const FallbackIcon =
+    platform === "email" || platform === "email-marketing" ? Mail : PanelsTopLeft;
 
   return (
     <FallbackIcon

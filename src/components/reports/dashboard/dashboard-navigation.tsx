@@ -5,24 +5,37 @@ import { useEffect, useState } from "react";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { getReportSectionId } from "@/lib/reports/anchors";
 import { cn } from "@/lib/utils";
-import type { ReportDashboardLeadSource, ReportDashboardPlatform } from "@/types/report-dashboard";
+import type {
+  ReportDashboardLeadSource,
+  ReportDashboardLeadSourceGroup,
+  ReportDashboardPlatform,
+} from "@/types/report-dashboard";
 
 type DashboardNavigationProps = {
   platforms: ReportDashboardPlatform[];
   leadSources: ReportDashboardLeadSource[];
+  leadSourceGroups?: ReportDashboardLeadSourceGroup[];
   idPrefix?: string;
 };
 
 export function DashboardNavigation({
   platforms,
   leadSources,
+  leadSourceGroups,
   idPrefix,
 }: DashboardNavigationProps) {
   const overviewSectionId = getReportSectionId("visao-geral", idPrefix);
-  const additionalIndicatorsLabel = leadSources.length === 1
-    ? leadSources[0].name
-    : "Indicadores adicionais";
   const [activeSection, setActiveSection] = useState(overviewSectionId);
+
+  const effectiveGroups: ReportDashboardLeadSourceGroup[] =
+    leadSourceGroups && leadSourceGroups.length > 0
+      ? leadSourceGroups
+      : leadSources.map((source) => ({
+          id: source.id,
+          name: source.name,
+          slug: source.slug,
+          metrics: [],
+        }));
 
   useEffect(() => {
     const sectionIds = [
@@ -30,9 +43,9 @@ export function DashboardNavigation({
       ...platforms.map((platform) =>
         getReportSectionId(`plataforma-${platform.slug}`, idPrefix),
       ),
-      ...(leadSources.length > 0
-        ? [getReportSectionId("origens-de-leads", idPrefix)]
-        : []),
+      ...effectiveGroups.map((group) =>
+        getReportSectionId(`origem-${group.slug}`, idPrefix),
+      ),
     ];
 
     const updateActiveSection = () => {
@@ -60,7 +73,7 @@ export function DashboardNavigation({
       window.removeEventListener("scroll", updateActiveSection);
       window.removeEventListener("resize", updateActiveSection);
     };
-  }, [idPrefix, leadSources.length, overviewSectionId, platforms]);
+  }, [effectiveGroups, idPrefix, overviewSectionId, platforms]);
 
   const linkClassName = (sectionId: string, hasIcon = false) =>
     cn(
@@ -105,16 +118,26 @@ export function DashboardNavigation({
             </a>
           );
         })}
-        {leadSources.length > 0 ? (
-          <a
-            href={`#${getReportSectionId("origens-de-leads", idPrefix)}`}
-            className={linkClassName(getReportSectionId("origens-de-leads", idPrefix))}
-            aria-current={activeSection === getReportSectionId("origens-de-leads", idPrefix) ? "location" : undefined}
-            onClick={() => setActiveSection(getReportSectionId("origens-de-leads", idPrefix))}
-          >
-            {additionalIndicatorsLabel}
-          </a>
-        ) : null}
+        {effectiveGroups.map((group) => {
+          const sectionId = getReportSectionId(
+            `origem-${group.slug}`,
+            idPrefix,
+          );
+          const isActive = activeSection === sectionId;
+
+          return (
+            <a
+              key={group.id}
+              href={`#${sectionId}`}
+              className={linkClassName(sectionId, true)}
+              aria-current={isActive ? "location" : undefined}
+              onClick={() => setActiveSection(sectionId)}
+            >
+              <PlatformIcon platform={group.slug} size={20} />
+              {group.name}
+            </a>
+          );
+        })}
       </div>
     </nav>
   );

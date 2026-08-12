@@ -63,6 +63,23 @@ export type ConsolidatedPublishedReportV1 = {
   leadSources: ConsolidatedPublishedLeadSource[];
 };
 
+export type ConsolidatedPublishedLeadSourceV2 = {
+  key: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+  metrics: ConsolidatedPublishedMetric[];
+};
+
+export type ConsolidatedPublishedReportV2 = {
+  periodStart: string;
+  previousPeriodStart: string;
+  previousReportExists: boolean;
+  client: ConsolidatedPublishedClientSnapshot;
+  platforms: ConsolidatedPublishedPlatform[];
+  leadSources: (ConsolidatedPublishedLeadSource & { metrics?: ConsolidatedPublishedMetric[] })[];
+};
+
 export type ConsolidatedPublishedPayloadV1 = {
   version: 1;
   title: string;
@@ -75,7 +92,21 @@ export type ConsolidatedPublishedPayloadV1 = {
   reports: ConsolidatedPublishedReportV1[];
 };
 
-export type ConsolidatedPublishedPayload = ConsolidatedPublishedPayloadV1;
+export type ConsolidatedPublishedPayloadV2 = {
+  version: 2;
+  title: string;
+  client: ConsolidatedPublishedClientSnapshot;
+  periodRange: {
+    start: string;
+    end: string;
+  };
+  includedPeriods: string[];
+  reports: ConsolidatedPublishedReportV2[];
+};
+
+export type ConsolidatedPublishedPayload =
+  | ConsolidatedPublishedPayloadV1
+  | ConsolidatedPublishedPayloadV2;
 
 export type ConsolidatedReportPeriod = {
   id: string;

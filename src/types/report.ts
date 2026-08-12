@@ -6,8 +6,20 @@ export type ReportPlatform =
   Database["public"]["Tables"]["report_platforms"]["Row"];
 export type ReportMetric =
   Database["public"]["Tables"]["report_metrics"]["Row"];
+export type ClientLeadSourceMetric =
+  Database["public"]["Tables"]["client_lead_source_metrics"]["Row"];
+export type ClientLeadSource =
+  Database["public"]["Tables"]["client_lead_sources"]["Row"];
+export type ClientLeadSourceWithMetrics = ClientLeadSource & {
+  metrics: ClientLeadSourceMetric[];
+};
+
+export type ReportLeadSourceMetric =
+  Database["public"]["Tables"]["report_lead_source_metrics"]["Row"];
 export type ReportLeadSource =
-  Database["public"]["Tables"]["report_lead_sources"]["Row"];
+  Database["public"]["Tables"]["report_lead_sources"]["Row"] & {
+    metrics: ReportLeadSourceMetric[];
+  };
 export type ReportPublicLink =
   Database["public"]["Tables"]["report_public_links"]["Row"];
 

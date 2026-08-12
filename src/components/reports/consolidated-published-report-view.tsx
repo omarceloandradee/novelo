@@ -9,13 +9,13 @@ import {
 } from "@/lib/consolidated-reports/published-payload";
 import { createConsolidatedAnchorPrefix } from "@/lib/consolidated-reports/model";
 import { formatReportPeriod } from "@/lib/reports/format";
-import type { ConsolidatedPublishedPayloadV1 } from "@/types/consolidated-report";
+import type { ConsolidatedPublishedPayload } from "@/types/consolidated-report";
 
 export function ConsolidatedPublishedReportView({
   payload,
   titleAs = "h2",
 }: {
-  payload: ConsolidatedPublishedPayloadV1;
+  payload: ConsolidatedPublishedPayload;
   titleAs?: "h1" | "h2";
 }) {
   const Heading = titleAs;

@@ -5,7 +5,6 @@ import { requireAuthenticatedClient } from "@/lib/supabase/auth";
 import type {
   Client,
   ClientDetails,
-  ClientLeadSource,
   ClientListItem,
   Platform,
 } from "@/types/client";
@@ -48,7 +47,7 @@ export async function getClient(id: string): Promise<ClientDetails | null> {
       .eq("is_active", true),
     supabase
       .from("client_lead_sources")
-      .select("*")
+      .select("*, client_lead_source_metrics(*)")
       .eq("client_id", id)
       .order("sort_order")
       .order("name"),
@@ -64,10 +63,17 @@ export async function getClient(id: string): Promise<ClientDetails | null> {
     .filter((platform): platform is Platform => Boolean(platform))
     .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
 
+  const lead_sources = (leadSourceResult.data ?? []).map((source) => ({
+    ...source,
+    metrics: (source.client_lead_source_metrics ?? []).toSorted(
+      (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name),
+    ),
+  }));
+
   return {
     ...(clientResult.data as Client),
     platforms,
-    lead_sources: (leadSourceResult.data ?? []) as ClientLeadSource[],
+    lead_sources,
   };
 }
 

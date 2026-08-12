@@ -3,7 +3,7 @@ import "server-only";
 import { PUBLIC_REPORT_TOKEN_PATTERN } from "@/lib/reports/public-link";
 import { createPublicClient } from "@/lib/supabase/public";
 import { parseConsolidatedPublishedPayload } from "@/lib/validations/consolidated-published-payload";
-import type { ConsolidatedPublishedPayloadV1 } from "@/types/consolidated-report";
+import type { ConsolidatedPublishedPayload } from "@/types/consolidated-report";
 
 /**
  * Reads only the immutable public snapshot through the anon-safe RPC.
@@ -11,7 +11,7 @@ import type { ConsolidatedPublishedPayloadV1 } from "@/types/consolidated-report
  */
 export async function getPublicConsolidatedPublishedPayload(
   token: string,
-): Promise<ConsolidatedPublishedPayloadV1 | null> {
+): Promise<ConsolidatedPublishedPayload | null> {
   if (!PUBLIC_REPORT_TOKEN_PATTERN.test(token)) return null;
 
   const supabase = createPublicClient();

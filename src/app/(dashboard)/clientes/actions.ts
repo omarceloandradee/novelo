@@ -15,10 +15,12 @@ import { requireAuthenticatedClient } from "@/lib/supabase/auth";
 import {
   clientFormSchema,
   leadSourceFormSchema,
+  leadSourceMetricFormSchema,
   uuidSchema,
 } from "@/lib/validations/client";
 import type { ActionResult } from "@/types/client";
 import type { Database } from "@/types/database";
+import type { MetricFormValues } from "@/types/metric";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 function readClientForm(formData: FormData) {
@@ -319,10 +321,10 @@ export async function archiveClientAction(clientId: string): Promise<ActionResul
 
 export async function createLeadSourceAction(
   clientId: string,
-  name: string,
+  values: { name: string },
 ): Promise<ActionResult> {
   try {
-    const parsed = leadSourceFormSchema.safeParse({ clientId, name });
+    const parsed = leadSourceFormSchema.safeParse({ clientId, ...values });
     if (!parsed.success) {
       return { success: false, message: parsed.error.issues[0].message };
     }
@@ -343,16 +345,35 @@ export async function createLeadSourceAction(
       parsed.data.name,
       { clientId: parsed.data.clientId },
     );
-    const { error } = await supabase.from("client_lead_sources").insert({
-      client_id: parsed.data.clientId,
-      name: parsed.data.name,
-      slug,
-      sort_order: (lastItem?.sort_order ?? 0) + 10,
-    });
+    const { data: newSource, error } = await supabase
+      .from("client_lead_sources")
+      .insert({
+        client_id: parsed.data.clientId,
+        name: parsed.data.name,
+        slug,
+        sort_order: (lastItem?.sort_order ?? 0) + 10,
+      })
+      .select("id")
+      .single();
     if (error) throw new Error(error.message);
 
+    // Create default metric "Leads" for the new lead source group
+    const { error: metricError } = await supabase
+      .from("client_lead_source_metrics")
+      .insert({
+        client_lead_source_id: newSource.id,
+        name: "Leads",
+        slug: "leads",
+        value_type: "integer",
+        performance_direction: "higher_is_better",
+        comparison_mode: "percentage",
+        decimal_places: 0,
+        sort_order: 10,
+      });
+    if (metricError) throw new Error(metricError.message);
+
     revalidateClientPaths(parsed.data.clientId);
-    return { success: true, message: "Indicador adicionado." };
+    return { success: true, message: "Origem adicionada com sucesso." };
   } catch (error) {
     return getActionError(error);
   }
@@ -361,15 +382,15 @@ export async function createLeadSourceAction(
 export async function updateLeadSourceAction(
   sourceId: string,
   clientId: string,
-  name: string,
+  values: { name: string },
 ): Promise<ActionResult> {
   try {
     const parsedSourceId = uuidSchema.safeParse(sourceId);
-    const parsed = leadSourceFormSchema.safeParse({ clientId, name });
+    const parsed = leadSourceFormSchema.safeParse({ clientId, ...values });
     if (!parsedSourceId.success || !parsed.success) {
       return {
         success: false,
-        message: parsed.success ? "Indicador inválido." : parsed.error.issues[0].message,
+        message: parsed.success ? "Origem inválida." : parsed.error.issues[0].message,
       };
     }
 
@@ -385,16 +406,179 @@ export async function updateLeadSourceAction(
     );
     const { data, error } = await supabase
       .from("client_lead_sources")
-      .update({ name: parsed.data.name, slug })
+      .update({
+        name: parsed.data.name,
+        slug,
+      })
       .eq("id", parsedSourceId.data)
       .eq("client_id", parsed.data.clientId)
       .select("id")
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!data) return { success: false, message: "Indicador não encontrado." };
+    if (!data) return { success: false, message: "Origem não encontrada." };
 
     revalidateClientPaths(parsed.data.clientId);
-    return { success: true, message: "Indicador atualizado." };
+    return { success: true, message: "Origem atualizada." };
+  } catch (error) {
+    return getActionError(error);
+  }
+}
+
+export async function createLeadSourceMetricAction(
+  clientLeadSourceId: string,
+  clientId: string,
+  values: {
+    name: string;
+    valueType: MetricFormValues["valueType"];
+    performanceDirection: MetricFormValues["performanceDirection"];
+    comparisonMode: MetricFormValues["comparisonMode"];
+    decimalPlaces: number;
+  },
+): Promise<ActionResult> {
+  try {
+    const parsed = leadSourceMetricFormSchema.safeParse({
+      clientLeadSourceId,
+      ...values,
+    });
+    if (!parsed.success) {
+      return { success: false, message: parsed.error.issues[0].message };
+    }
+
+    const supabase = await requireAuthenticatedClient();
+    const { data: lastItem, error: orderError } = await supabase
+      .from("client_lead_source_metrics")
+      .select("sort_order")
+      .eq("client_lead_source_id", parsed.data.clientLeadSourceId)
+      .order("sort_order", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (orderError) throw new Error(orderError.message);
+
+    const slug = createSlug(parsed.data.name);
+    const { error } = await supabase
+      .from("client_lead_source_metrics")
+      .insert({
+        client_lead_source_id: parsed.data.clientLeadSourceId,
+        name: parsed.data.name,
+        slug,
+        value_type: parsed.data.valueType,
+        performance_direction: parsed.data.performanceDirection,
+        comparison_mode: parsed.data.comparisonMode,
+        decimal_places: parsed.data.decimalPlaces,
+        sort_order: (lastItem?.sort_order ?? 0) + 10,
+      });
+    if (error) throw new Error(error.message);
+
+    revalidateClientPaths(clientId);
+    return { success: true, message: "Métrica adicionada à origem." };
+  } catch (error) {
+    return getActionError(error);
+  }
+}
+
+export async function updateLeadSourceMetricAction(
+  metricId: string,
+  clientId: string,
+  clientLeadSourceId: string,
+  values: {
+    name: string;
+    valueType: MetricFormValues["valueType"];
+    performanceDirection: MetricFormValues["performanceDirection"];
+    comparisonMode: MetricFormValues["comparisonMode"];
+    decimalPlaces: number;
+  },
+): Promise<ActionResult> {
+  try {
+    const parsedMetricId = uuidSchema.safeParse(metricId);
+    const parsed = leadSourceMetricFormSchema.safeParse({
+      clientLeadSourceId,
+      ...values,
+    });
+    if (!parsedMetricId.success || !parsed.success) {
+      return {
+        success: false,
+        message: parsed.success ? "Métrica inválida." : parsed.error.issues[0].message,
+      };
+    }
+
+    const supabase = await requireAuthenticatedClient();
+    const slug = createSlug(parsed.data.name);
+    const { data, error } = await supabase
+      .from("client_lead_source_metrics")
+      .update({
+        name: parsed.data.name,
+        slug,
+        value_type: parsed.data.valueType,
+        performance_direction: parsed.data.performanceDirection,
+        comparison_mode: parsed.data.comparisonMode,
+        decimal_places: parsed.data.decimalPlaces,
+      })
+      .eq("id", parsedMetricId.data)
+      .eq("client_lead_source_id", parsed.data.clientLeadSourceId)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return { success: false, message: "Métrica da origem não encontrada." };
+
+    revalidateClientPaths(clientId);
+    return { success: true, message: "Métrica atualizada." };
+  } catch (error) {
+    return getActionError(error);
+  }
+}
+
+export async function setLeadSourceMetricStatusAction(
+  metricId: string,
+  clientId: string,
+  isActive: boolean,
+): Promise<ActionResult> {
+  try {
+    const metric = uuidSchema.safeParse(metricId);
+    const client = uuidSchema.safeParse(clientId);
+    if (!metric.success || !client.success || typeof isActive !== "boolean") {
+      return { success: false, message: "Métrica inválida." };
+    }
+
+    const supabase = await requireAuthenticatedClient();
+    const { data, error } = await supabase
+      .from("client_lead_source_metrics")
+      .update({ is_active: isActive })
+      .eq("id", metric.data)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return { success: false, message: "Métrica não encontrada." };
+
+    revalidateClientPaths(client.data);
+    return { success: true };
+  } catch (error) {
+    return getActionError(error);
+  }
+}
+
+export async function deleteLeadSourceMetricAction(
+  metricId: string,
+  clientId: string,
+): Promise<ActionResult> {
+  try {
+    const metric = uuidSchema.safeParse(metricId);
+    const client = uuidSchema.safeParse(clientId);
+    if (!metric.success || !client.success) {
+      return { success: false, message: "Métrica inválida." };
+    }
+
+    const supabase = await requireAuthenticatedClient();
+    const { data, error } = await supabase
+      .from("client_lead_source_metrics")
+      .delete()
+      .eq("id", metric.data)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return { success: false, message: "Métrica não encontrada." };
+
+    revalidateClientPaths(client.data);
+    return { success: true, message: "Métrica excluída com sucesso." };
   } catch (error) {
     return getActionError(error);
   }
@@ -409,7 +593,7 @@ export async function setLeadSourceStatusAction(
     const source = uuidSchema.safeParse(sourceId);
     const client = uuidSchema.safeParse(clientId);
     if (!source.success || !client.success || typeof isActive !== "boolean") {
-      return { success: false, message: "Indicador inválido." };
+      return { success: false, message: "Origem inválida." };
     }
 
     const supabase = await requireAuthenticatedClient();
@@ -421,7 +605,7 @@ export async function setLeadSourceStatusAction(
       .select("id")
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!data) return { success: false, message: "Indicador não encontrado." };
+    if (!data) return { success: false, message: "Origem não encontrada." };
 
     revalidateClientPaths(client.data);
     return { success: true };
@@ -438,7 +622,7 @@ export async function deleteLeadSourceAction(
     const source = uuidSchema.safeParse(sourceId);
     const client = uuidSchema.safeParse(clientId);
     if (!source.success || !client.success) {
-      return { success: false, message: "Indicador inválido." };
+      return { success: false, message: "Origem inválida." };
     }
 
     const supabase = await requireAuthenticatedClient();
@@ -450,10 +634,10 @@ export async function deleteLeadSourceAction(
       .select("id")
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!data) return { success: false, message: "Indicador não encontrado." };
+    if (!data) return { success: false, message: "Origem não encontrada." };
 
     revalidateClientPaths(client.data);
-    return { success: true, message: "Indicador excluído." };
+    return { success: true, message: "Origem excluída." };
   } catch (error) {
     return getActionError(error);
   }
@@ -487,7 +671,7 @@ export async function reorderLeadSourceAction(
     const currentIndex = data.findIndex((item) => item.id === source.data);
     const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
     if (currentIndex < 0 || targetIndex < 0 || targetIndex >= data.length) {
-      return { success: false, message: "Este indicador já está no limite da lista." };
+      return { success: false, message: "Esta origem já está no limite da lista." };
     }
 
     const current = data[currentIndex];

@@ -49,9 +49,10 @@ export function ReportDashboard({
           idPrefix={idPrefix}
         />
       ))}
-      {data.leadSources.length > 0 ? (
+      {data.leadSources.length > 0 || (data.leadSourceGroups && data.leadSourceGroups.length > 0) ? (
         <LeadSourcesSection
           sources={data.leadSources}
+          groups={data.leadSourceGroups}
           total={data.leadTotal}
           filledSourceCount={data.filledLeadSourceCount}
           currentPeriodLabel={data.report.periodLabel}

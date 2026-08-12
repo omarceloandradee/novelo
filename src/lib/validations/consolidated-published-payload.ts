@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { getPreviousReportPeriod } from "@/lib/reports/format";
-import type { ConsolidatedPublishedPayloadV1 } from "@/types/consolidated-report";
+import type { ConsolidatedPublishedPayload } from "@/types/consolidated-report";
 
 const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
 const primaryColorPattern = /^#[0-9a-f]{6}$/i;
@@ -184,9 +184,9 @@ const periodRangeSchema = z
     path: ["end"],
   });
 
-export const consolidatedPublishedPayloadV1Schema = z
+export const consolidatedPublishedPayloadSchema = z
   .object({
-    version: z.literal(1),
+    version: z.union([z.literal(1), z.literal(2)]),
     title: z.string().trim().min(1).max(160),
     client: consolidatedPublishedClientSnapshotSchema,
     periodRange: periodRangeSchema,
@@ -202,7 +202,7 @@ export const consolidatedPublishedPayloadV1Schema = z
     if (includedPeriodSet.size !== payload.includedPeriods.length) {
       context.addIssue({
         code: "custom",
-        message: "Os perÃ­odos incluÃ­dos devem ser Ãºnicos.",
+        message: "Os períodos incluídos devem ser únicos.",
         path: ["includedPeriods"],
       });
     }
@@ -210,7 +210,7 @@ export const consolidatedPublishedPayloadV1Schema = z
     if (!isAscending(payload.includedPeriods)) {
       context.addIssue({
         code: "custom",
-        message: "Os perÃ­odos incluÃ­dos devem estar em ordem cronolÃ³gica crescente.",
+        message: "Os períodos incluídos devem estar em ordem cronológica crescente.",
         path: ["includedPeriods"],
       });
     }
@@ -218,7 +218,7 @@ export const consolidatedPublishedPayloadV1Schema = z
     if (payload.includedPeriods[0] !== payload.periodRange.start) {
       context.addIssue({
         code: "custom",
-        message: "O primeiro perÃ­odo incluÃ­do deve coincidir com o inÃ­cio do intervalo.",
+        message: "O primeiro período incluído deve coincidir com o início do intervalo.",
         path: ["includedPeriods", 0],
       });
     }
@@ -226,7 +226,7 @@ export const consolidatedPublishedPayloadV1Schema = z
     if (payload.includedPeriods.at(-1) !== payload.periodRange.end) {
       context.addIssue({
         code: "custom",
-        message: "O Ãºltimo perÃ­odo incluÃ­do deve coincidir com o fim do intervalo.",
+        message: "O último período incluído deve coincidir com o fim do intervalo.",
         path: ["includedPeriods", payload.includedPeriods.length - 1],
       });
     }
@@ -235,7 +235,7 @@ export const consolidatedPublishedPayloadV1Schema = z
       if (period < payload.periodRange.start || period > payload.periodRange.end) {
         context.addIssue({
           code: "custom",
-          message: "O perÃ­odo incluÃ­do deve estar dentro do intervalo informado.",
+          message: "O período incluído deve estar dentro do intervalo informado.",
           path: ["includedPeriods", index],
         });
       }
@@ -244,7 +244,7 @@ export const consolidatedPublishedPayloadV1Schema = z
     if (payload.reports.length !== payload.includedPeriods.length) {
       context.addIssue({
         code: "custom",
-        message: "A quantidade de relatÃ³rios deve corresponder Ã  quantidade de perÃ­odos incluÃ­dos.",
+        message: "A quantidade de relatórios deve corresponder à quantidade de períodos incluídos.",
         path: ["reports"],
       });
     }
@@ -252,7 +252,7 @@ export const consolidatedPublishedPayloadV1Schema = z
     if (reportPeriodSet.size !== reportPeriods.length) {
       context.addIssue({
         code: "custom",
-        message: "Cada relatÃ³rio deve representar um perÃ­odo Ãºnico.",
+        message: "Cada relatório deve representar um período único.",
         path: ["reports"],
       });
     }
@@ -260,7 +260,7 @@ export const consolidatedPublishedPayloadV1Schema = z
     if (!isAscending(reportPeriods)) {
       context.addIssue({
         code: "custom",
-        message: "Os relatÃ³rios devem estar em ordem cronolÃ³gica crescente.",
+        message: "Os relatórios devem estar em ordem cronológica crescente.",
         path: ["reports"],
       });
     }
@@ -271,15 +271,17 @@ export const consolidatedPublishedPayloadV1Schema = z
     ) {
       context.addIssue({
         code: "custom",
-        message: "Os relatÃ³rios devem corresponder exatamente aos perÃ­odos incluÃ­dos.",
+        message: "Os relatórios devem corresponder exatamente aos períodos incluídos.",
         path: ["reports"],
       });
     }
   });
 
+export const consolidatedPublishedPayloadV1Schema = consolidatedPublishedPayloadSchema;
+
 export function parseConsolidatedPublishedPayload(
   value: unknown,
-): ConsolidatedPublishedPayloadV1 | null {
-  const parsed = consolidatedPublishedPayloadV1Schema.safeParse(value);
-  return parsed.success ? parsed.data : null;
+): ConsolidatedPublishedPayload | null {
+  const parsed = consolidatedPublishedPayloadSchema.safeParse(value);
+  return parsed.success ? (parsed.data as ConsolidatedPublishedPayload) : null;
 }

@@ -10,15 +10,25 @@ type PlatformSnapshot = {
   metrics: MetricSnapshot[];
 };
 
-type LeadSourceSnapshot = {
+type LeadSourceMetricSnapshot = {
   id: string;
-  client_lead_source_id: string | null;
+  client_lead_source_metric_id: string | null;
   slug: string;
   value: number | null;
 };
 
-function metricFallbackKey(platformSlug: string, metricSlug: string) {
+type LeadSourceGroupSnapshot = {
+  slug: string;
+  client_lead_source_id: string | null;
+  metrics: LeadSourceMetricSnapshot[];
+};
+
+function platformMetricFallbackKey(platformSlug: string, metricSlug: string) {
   return `${platformSlug}:${metricSlug}`;
+}
+
+function leadMetricFallbackKey(sourceSlug: string, metricSlug: string) {
+  return `${sourceSlug}:${metricSlug}`;
 }
 
 export function matchPreviousMetricValues(
@@ -34,7 +44,7 @@ export function matchPreviousMetricValues(
         previousByClientMetric.set(metric.client_metric_id, metric.value);
       }
       previousBySnapshotKey.set(
-        metricFallbackKey(platform.platform_slug, metric.slug),
+        platformMetricFallbackKey(platform.platform_slug, metric.slug),
         metric.value,
       );
     }
@@ -50,7 +60,7 @@ export function matchPreviousMetricValues(
           byClientMetric !== undefined
             ? byClientMetric
             : (previousBySnapshotKey.get(
-                metricFallbackKey(platform.platform_slug, metric.slug),
+                platformMetricFallbackKey(platform.platform_slug, metric.slug),
               ) ?? null);
         return [metric.id, value];
       }),
@@ -59,30 +69,38 @@ export function matchPreviousMetricValues(
 }
 
 export function matchPreviousLeadSourceValues(
-  currentSources: LeadSourceSnapshot[],
-  previousSources: LeadSourceSnapshot[],
+  currentSources: LeadSourceGroupSnapshot[],
+  previousSources: LeadSourceGroupSnapshot[],
 ) {
-  const previousByClientSource = new Map<string, number | null>();
-  const previousBySlug = new Map<string, number | null>();
+  const previousByClientMetric = new Map<string, number | null>();
+  const previousByCompositeKey = new Map<string, number | null>();
 
   for (const source of previousSources) {
-    if (source.client_lead_source_id) {
-      previousByClientSource.set(source.client_lead_source_id, source.value);
+    for (const metric of source.metrics) {
+      if (metric.client_lead_source_metric_id) {
+        previousByClientMetric.set(metric.client_lead_source_metric_id, metric.value);
+      }
+      previousByCompositeKey.set(
+        leadMetricFallbackKey(source.slug, metric.slug),
+        metric.value,
+      );
     }
-    previousBySlug.set(source.slug, source.value);
   }
 
   return Object.fromEntries(
-    currentSources.map((source) => {
-      const byClientSource = source.client_lead_source_id
-        ? previousByClientSource.get(source.client_lead_source_id)
-        : undefined;
-      return [
-        source.id,
-        byClientSource !== undefined
-          ? byClientSource
-          : (previousBySlug.get(source.slug) ?? null),
-      ];
-    }),
+    currentSources.flatMap((source) =>
+      source.metrics.map((metric) => {
+        const byClientMetric = metric.client_lead_source_metric_id
+          ? previousByClientMetric.get(metric.client_lead_source_metric_id)
+          : undefined;
+        const value =
+          byClientMetric !== undefined
+            ? byClientMetric
+            : (previousByCompositeKey.get(
+                leadMetricFallbackKey(source.slug, metric.slug),
+              ) ?? null);
+        return [metric.id, value];
+      }),
+    ),
   ) as Record<string, number | null>;
 }

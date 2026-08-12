@@ -191,7 +191,7 @@ export async function getConsolidatedPreviewData(
       .in("report_id", sourceReportIds),
     supabase
       .from("report_lead_sources")
-      .select("id, report_id, client_lead_source_id, name, slug, sort_order, value, created_at")
+      .select("*, report_lead_source_metrics(*)")
       .in("report_id", sourceReportIds),
   ]);
 
@@ -214,7 +214,13 @@ export async function getConsolidatedPreviewData(
   const leadSourcesByReport = new Map<string, ReportLeadSource[]>();
   for (const leadSource of leadSourcesResult.data ?? []) {
     const reportLeadSources = leadSourcesByReport.get(leadSource.report_id) ?? [];
-    reportLeadSources.push(leadSource);
+    reportLeadSources.push({
+      ...leadSource,
+      metrics: (leadSource.report_lead_source_metrics ?? []).toSorted(
+        (left, right) =>
+          left.sort_order - right.sort_order || left.name.localeCompare(right.name),
+      ),
+    });
     leadSourcesByReport.set(leadSource.report_id, reportLeadSources);
   }
 

@@ -63,7 +63,7 @@ export async function getReport(id: string): Promise<ReportDetails | null> {
   const { data, error } = await supabase
     .from("reports")
     .select(
-      "*, report_platforms(*, report_metrics(*)), report_lead_sources(*)",
+      "*, report_platforms(*, report_metrics(*)), report_lead_sources(*, report_lead_source_metrics(*))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -100,9 +100,16 @@ export async function getReport(id: string): Promise<ReportDetails | null> {
       .toSorted(
         (a, b) => a.sort_order - b.sort_order || a.platform_name.localeCompare(b.platform_name),
       ),
-    leadSources: (data.report_lead_sources ?? []).toSorted(
-      (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name),
-    ),
+    leadSources: (data.report_lead_sources ?? [])
+      .map((source) => ({
+        ...source,
+        metrics: (source.report_lead_source_metrics ?? []).toSorted(
+          (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name),
+        ),
+      }))
+      .toSorted(
+        (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name),
+      ),
   };
 }
 
@@ -118,7 +125,7 @@ export async function getReportEditorData(
   let previousReportQuery = supabase
     .from("reports")
     .select(
-      "id, report_platforms(platform_slug, report_metrics(id, client_metric_id, slug, value)), report_lead_sources(id, client_lead_source_id, slug, value)",
+      "id, report_platforms(platform_slug, report_metrics(id, client_metric_id, slug, value)), report_lead_sources(slug, client_lead_source_id, report_lead_source_metrics(id, client_lead_source_metric_id, slug, value))",
     )
     .eq("client_id", report.client_id)
     .eq("period_start", previousPeriodStart);
@@ -139,7 +146,13 @@ export async function getReportEditorData(
       metrics: platform.report_metrics ?? [],
     }),
   );
-  const previousLeadSources = previousReport?.report_lead_sources ?? [];
+  const previousLeadSources = (previousReport?.report_lead_sources ?? []).map(
+    (source) => ({
+      slug: source.slug,
+      client_lead_source_id: source.client_lead_source_id,
+      metrics: source.report_lead_source_metrics ?? [],
+    }),
+  );
 
   return {
     report,

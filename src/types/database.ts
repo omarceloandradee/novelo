@@ -190,6 +190,10 @@ export type Database = {
           client_id: string;
           name: string;
           slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode: ComparisonMode;
+          decimal_places: number;
           is_active: boolean;
           sort_order: number;
           created_at: string;
@@ -200,6 +204,10 @@ export type Database = {
           client_id: string;
           name: string;
           slug: string;
+          value_type?: MetricValueType;
+          performance_direction?: PerformanceDirection;
+          comparison_mode?: ComparisonMode;
+          decimal_places?: number;
           is_active?: boolean;
           sort_order?: number;
           created_at?: string;
@@ -210,6 +218,10 @@ export type Database = {
           client_id?: string;
           name?: string;
           slug?: string;
+          value_type?: MetricValueType;
+          performance_direction?: PerformanceDirection;
+          comparison_mode?: ComparisonMode;
+          decimal_places?: number;
           is_active?: boolean;
           sort_order?: number;
           created_at?: string;
@@ -221,6 +233,59 @@ export type Database = {
             columns: ["client_id"];
             isOneToOne: false;
             referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      client_lead_source_metrics: {
+        Row: {
+          id: string;
+          client_lead_source_id: string;
+          name: string;
+          slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode: ComparisonMode;
+          decimal_places: number;
+          sort_order: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_lead_source_id: string;
+          name: string;
+          slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode?: ComparisonMode;
+          decimal_places?: number;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_lead_source_id?: string;
+          name?: string;
+          slug?: string;
+          value_type?: MetricValueType;
+          performance_direction?: PerformanceDirection;
+          comparison_mode?: ComparisonMode;
+          decimal_places?: number;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_lead_source_metrics_client_lead_source_id_fkey";
+            columns: ["client_lead_source_id"];
+            isOneToOne: false;
+            referencedRelation: "client_lead_sources";
             referencedColumns: ["id"];
           },
         ];
@@ -649,6 +714,10 @@ export type Database = {
           client_lead_source_id: string | null;
           name: string;
           slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode: ComparisonMode;
+          decimal_places: number;
           sort_order: number;
           value: number | null;
           created_at: string;
@@ -659,6 +728,10 @@ export type Database = {
           client_lead_source_id?: string | null;
           name: string;
           slug: string;
+          value_type?: MetricValueType;
+          performance_direction?: PerformanceDirection;
+          comparison_mode?: ComparisonMode;
+          decimal_places?: number;
           sort_order?: number;
           value?: number | null;
           created_at?: string;
@@ -669,6 +742,10 @@ export type Database = {
           client_lead_source_id?: string | null;
           name?: string;
           slug?: string;
+          value_type?: MetricValueType;
+          performance_direction?: PerformanceDirection;
+          comparison_mode?: ComparisonMode;
+          decimal_places?: number;
           sort_order?: number;
           value?: number | null;
           created_at?: string;
@@ -686,6 +763,69 @@ export type Database = {
             columns: ["client_lead_source_id"];
             isOneToOne: false;
             referencedRelation: "client_lead_sources";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      report_lead_source_metrics: {
+        Row: {
+          id: string;
+          report_lead_source_id: string;
+          client_lead_source_metric_id: string | null;
+          name: string;
+          slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode: ComparisonMode;
+          decimal_places: number;
+          sort_order: number;
+          value: number | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          report_lead_source_id: string;
+          client_lead_source_metric_id?: string | null;
+          name: string;
+          slug: string;
+          value_type: MetricValueType;
+          performance_direction: PerformanceDirection;
+          comparison_mode: ComparisonMode;
+          decimal_places?: number;
+          sort_order?: number;
+          value?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          report_lead_source_id?: string;
+          client_lead_source_metric_id?: string | null;
+          name?: string;
+          slug?: string;
+          value_type?: MetricValueType;
+          performance_direction?: PerformanceDirection;
+          comparison_mode?: ComparisonMode;
+          decimal_places?: number;
+          sort_order?: number;
+          value?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "report_lead_source_metrics_report_lead_source_id_fkey";
+            columns: ["report_lead_source_id"];
+            isOneToOne: false;
+            referencedRelation: "report_lead_sources";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "report_lead_source_metrics_client_lead_source_metric_id_fkey";
+            columns: ["client_lead_source_metric_id"];
+            isOneToOne: false;
+            referencedRelation: "client_lead_source_metrics";
             referencedColumns: ["id"];
           },
         ];

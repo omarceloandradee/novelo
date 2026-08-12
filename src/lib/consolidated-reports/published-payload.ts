@@ -1,6 +1,8 @@
 import { buildReportDashboardViewModel } from "@/lib/reports/dashboard";
 import type {
+  ConsolidatedPublishedMetric,
   ConsolidatedPublishedReportV1,
+  ConsolidatedPublishedReportV2,
 } from "@/types/consolidated-report";
 import type {
   ReportDashboardData,
@@ -16,7 +18,7 @@ function presentationKey(periodStart: string, key: string) {
  * All identifiers below are deterministic presentation keys, never database IDs.
  */
 export function createConsolidatedPublishedDashboardSource(
-  report: ConsolidatedPublishedReportV1,
+  report: ConsolidatedPublishedReportV1 | ConsolidatedPublishedReportV2,
 ): ReportDashboardSource {
   return {
     report: {
@@ -49,14 +51,54 @@ export function createConsolidatedPublishedDashboardSource(
         previousValue: metric.previousValue,
       })),
     })),
-    leadSources: report.leadSources.map((leadSource) => ({
-      key: presentationKey(report.periodStart, leadSource.key),
-      name: leadSource.name,
-      slug: leadSource.slug,
-      sortOrder: leadSource.sortOrder,
-      currentValue: leadSource.currentValue,
-      previousValue: leadSource.previousValue,
-    })),
+    leadSources: report.leadSources.map((leadSource) => {
+      const metrics = (leadSource as { metrics?: ConsolidatedPublishedMetric[] }).metrics;
+      if (metrics && Array.isArray(metrics) && metrics.length > 0) {
+        return {
+          key: presentationKey(report.periodStart, leadSource.key),
+          name: leadSource.name,
+          slug: leadSource.slug,
+          sortOrder: leadSource.sortOrder,
+          metrics: metrics.map((m) => ({
+            key: presentationKey(
+              report.periodStart,
+              `${leadSource.key}-${m.key}`,
+            ),
+            name: m.name,
+            slug: m.slug,
+            valueType: m.valueType,
+            performanceDirection: m.performanceDirection,
+            comparisonMode: m.comparisonMode,
+            decimalPlaces: m.decimalPlaces,
+            sortOrder: m.sortOrder,
+            currentValue: m.currentValue,
+            previousValue: m.previousValue,
+          })),
+        };
+      }
+
+      const flat = leadSource as {
+        valueType?: ConsolidatedPublishedMetric["valueType"];
+        performanceDirection?: ConsolidatedPublishedMetric["performanceDirection"];
+        comparisonMode?: ConsolidatedPublishedMetric["comparisonMode"];
+        decimalPlaces?: number;
+        currentValue?: number | null;
+        previousValue?: number | null;
+      };
+
+      return {
+        key: presentationKey(report.periodStart, leadSource.key),
+        name: leadSource.name,
+        slug: leadSource.slug,
+        sortOrder: leadSource.sortOrder,
+        valueType: flat.valueType ?? "integer",
+        performanceDirection: flat.performanceDirection ?? "higher_is_better",
+        comparisonMode: flat.comparisonMode ?? "percentage",
+        decimalPlaces: flat.decimalPlaces ?? 0,
+        currentValue: flat.currentValue ?? null,
+        previousValue: flat.previousValue ?? null,
+      };
+    }),
   };
 }
 

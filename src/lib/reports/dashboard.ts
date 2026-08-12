@@ -4,6 +4,9 @@ import type { ReportEditorData } from "@/types/report";
 import type {
   ReportDashboardChartGroup,
   ReportDashboardData,
+  ReportDashboardLeadSource,
+  ReportDashboardLeadSourceGroup,
+  ReportDashboardLeadSourceMetric,
   ReportDashboardMetric,
   ReportDashboardSource,
 } from "@/types/report-dashboard";
@@ -85,14 +88,44 @@ export function createReportDashboardSource(
         previousValue: editorData.previousMetricValues[metric.id] ?? null,
       })),
     })),
-    leadSources: report.leadSources.map((source) => ({
-      key: source.id,
-      name: source.name,
-      slug: source.slug,
-      sortOrder: source.sort_order,
-      currentValue: source.value,
-      previousValue: editorData.previousLeadSourceValues[source.id] ?? null,
-    })),
+    leadSources: report.leadSources.map((source) => {
+      const metrics =
+        source.metrics && source.metrics.length > 0
+          ? source.metrics.map((metric) => ({
+              key: metric.id,
+              name: metric.name,
+              slug: metric.slug,
+              valueType: metric.value_type ?? "integer",
+              performanceDirection: metric.performance_direction ?? "higher_is_better",
+              comparisonMode: metric.comparison_mode ?? "percentage",
+              decimalPlaces: metric.decimal_places ?? 0,
+              sortOrder: metric.sort_order,
+              currentValue: metric.value,
+              previousValue: editorData.previousLeadSourceValues[metric.id] ?? null,
+            }))
+          : [
+              {
+                key: source.id,
+                name: source.name,
+                slug: source.slug,
+                valueType: source.value_type ?? "integer",
+                performanceDirection: source.performance_direction ?? "higher_is_better",
+                comparisonMode: source.comparison_mode ?? "percentage",
+                decimalPlaces: source.decimal_places ?? 0,
+                sortOrder: source.sort_order,
+                currentValue: source.value,
+                previousValue: editorData.previousLeadSourceValues[source.id] ?? null,
+              },
+            ];
+
+      return {
+        key: source.id,
+        name: source.name,
+        slug: source.slug,
+        sortOrder: source.sort_order,
+        metrics,
+      };
+    }),
   };
 }
 
@@ -156,24 +189,80 @@ export function buildReportDashboardViewModel(
   const orderedLeadSources = source.leadSources.toSorted(
     (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name),
   );
-  const leadTotal = orderedLeadSources.reduce(
-    (total, leadSource) => total + (leadSource.currentValue ?? 0),
+
+  const leadSourceGroups: ReportDashboardLeadSourceGroup[] = orderedLeadSources.map(
+    (sourceGroup) => {
+      const metrics: ReportDashboardLeadSourceMetric[] =
+        sourceGroup.metrics && sourceGroup.metrics.length > 0
+          ? sourceGroup.metrics
+              .toSorted((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+              .map((metric) => ({
+                id: metric.key,
+                name: metric.name,
+                slug: metric.slug,
+                valueType: metric.valueType,
+                performanceDirection: metric.performanceDirection,
+                comparisonMode: metric.comparisonMode,
+                decimalPlaces: metric.decimalPlaces,
+                currentValue: metric.currentValue,
+                previousValue: metric.previousValue,
+                comparison: calculateComparison({
+                  currentValue: metric.currentValue,
+                  previousValue: metric.previousValue,
+                  comparisonMode: metric.comparisonMode,
+                  performanceDirection: metric.performanceDirection,
+                }),
+              }))
+          : [
+              {
+                id: sourceGroup.key,
+                name: sourceGroup.name,
+                slug: sourceGroup.slug,
+                valueType: sourceGroup.valueType ?? "integer",
+                performanceDirection: sourceGroup.performanceDirection ?? "higher_is_better",
+                comparisonMode: sourceGroup.comparisonMode ?? "percentage",
+                decimalPlaces: sourceGroup.decimalPlaces ?? 0,
+                currentValue: sourceGroup.currentValue ?? null,
+                previousValue: sourceGroup.previousValue ?? null,
+                comparison: calculateComparison({
+                  currentValue: sourceGroup.currentValue ?? null,
+                  previousValue: sourceGroup.previousValue ?? null,
+                  comparisonMode: sourceGroup.comparisonMode ?? "percentage",
+                  performanceDirection: sourceGroup.performanceDirection ?? "higher_is_better",
+                }),
+              },
+            ];
+
+      return {
+        id: sourceGroup.key,
+        name: sourceGroup.name,
+        slug: sourceGroup.slug,
+        metrics,
+      };
+    },
+  );
+
+  // Flat leadSources for backward compatibility
+  const flatLeadSourceMetrics = leadSourceGroups.flatMap((group) => group.metrics);
+  const leadTotal = flatLeadSourceMetrics.reduce(
+    (total, metric) => total + (metric.currentValue ?? 0),
     0,
   );
-  const leadSources = orderedLeadSources.map((leadSource) => ({
-    id: leadSource.key,
-    name: leadSource.name,
-    slug: leadSource.slug,
-    currentValue: leadSource.currentValue,
-    previousValue: leadSource.previousValue,
-    sharePercentage: calculateLeadShare(leadSource.currentValue, leadTotal),
-    comparison: calculateComparison({
-      currentValue: leadSource.currentValue,
-      previousValue: leadSource.previousValue,
-      comparisonMode: "percentage",
-      performanceDirection: "higher_is_better",
+  const leadSources: ReportDashboardLeadSource[] = flatLeadSourceMetrics.map(
+    (metric) => ({
+      id: metric.id,
+      name: metric.name,
+      slug: metric.slug,
+      valueType: metric.valueType,
+      performanceDirection: metric.performanceDirection,
+      comparisonMode: metric.comparisonMode,
+      decimalPlaces: metric.decimalPlaces,
+      currentValue: metric.currentValue,
+      previousValue: metric.previousValue,
+      sharePercentage: calculateLeadShare(metric.currentValue, leadTotal),
+      comparison: metric.comparison,
     }),
-  }));
+  );
 
   return {
     report: {
@@ -192,6 +281,7 @@ export function buildReportDashboardViewModel(
     overview,
     platforms,
     leadSources,
+    leadSourceGroups,
     leadTotal,
     filledLeadSourceCount: leadSources.filter(
       (leadSource) => leadSource.currentValue !== null,

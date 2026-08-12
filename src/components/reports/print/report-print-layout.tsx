@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { reportStatusLabels } from "@/lib/reports/format";
 import type {
   ReportDashboardData,
-  ReportDashboardLeadSource,
+  ReportDashboardLeadSourceGroup,
   ReportDashboardMetric,
   ReportDashboardPlatform,
 } from "@/types/report-dashboard";
@@ -260,24 +260,72 @@ function PrintExecutiveSummary({
   );
 }
 
-function PrintLeadSourceCard({ source }: { source: ReportDashboardLeadSource }) {
-  const value = source.currentValue === null ? "Não preenchido" : formatMetricValue(source.currentValue, "integer", 0);
-  const variation = source.comparison.state === "no_previous" ? "Sem histórico" : formatComparisonValue(source.comparison, "integer", 0);
-  return <article className="print-lead-card"><p>{source.name}</p><strong>{value}</strong><span>{source.sharePercentage === null ? "Participação indisponível" : `${source.sharePercentage.toFixed(1).replace(".", ",")}% do total`}</span><small>Anterior: {source.previousValue === null ? "—" : formatMetricValue(source.previousValue, "integer", 0)} · {variation}</small></article>;
-}
+function PrintLeadGroupPage({
+  data,
+  group,
+  metrics,
+  continuation,
+  page,
+}: {
+  data: ReportDashboardData;
+  group: ReportDashboardLeadSourceGroup;
+  metrics: ReportDashboardMetric[];
+  continuation: boolean;
+  page: number;
+}) {
+  const chartMetrics = metrics
+    .filter((metric) => metric.currentValue !== null && metric.previousValue !== null)
+    .slice(0, 4);
 
-function PrintLeadSourcesPage({ data, sources, page, continuation }: { data: ReportDashboardData; sources: ReportDashboardLeadSource[]; page: number; continuation: boolean }) {
-  const chartSources = sources.filter((source) => source.currentValue !== null);
-  const maximum = Math.max(...chartSources.map((source) => source.currentValue ?? 0), 1);
-  const sectionTitle = sources.length === 1 ? sources[0].name : "Indicadores adicionais";
   return (
-    <section className="print-page">
+    <section className="print-page print-platform-page">
       <header className="print-platform-header">
-        <div className="flex items-center gap-4"><span className="print-platform-icon"><BarChart3 className="size-6 text-primary" aria-hidden="true" /></span><div><p className="print-overline">{continuation ? "Indicadores · continuação" : "Indicadores adicionais"}</p><h2>{sectionTitle}</h2><p>Valores, participação e comparação dos indicadores do período.</p></div></div>
-        <span className="print-count-badge">{data.filledLeadSourceCount} {data.filledLeadSourceCount === 1 ? "indicador" : "indicadores"}</span>
+        <div className="flex items-center gap-4">
+          <span className="print-platform-icon">
+            <PlatformIcon platform={group.slug} size={27} />
+          </span>
+          <div>
+            <p className="print-overline">
+              {continuation
+                ? "Módulo de performance · continuação"
+                : "Módulo de performance"}
+            </p>
+            <h2>{group.name}</h2>
+            <p>Indicadores do período e comparação mensal</p>
+          </div>
+        </div>
+        <span className="print-count-badge">
+          {group.metrics.length} {group.metrics.length === 1 ? "métrica" : "métricas"}
+        </span>
       </header>
-      <div className="mt-6 grid grid-cols-[0.62fr_1.38fr] gap-5"><article className="print-lead-total"><p>{continuation ? "Indicadores em continuidade" : "Total informado"}</p><strong>{continuation ? sources.length : data.filledLeadSourceCount === 0 ? "—" : formatMetricValue(data.leadTotal, "integer", 0)}</strong><span>{continuation ? "indicadores nesta página" : data.report.periodLabel}</span></article><article className="print-lead-chart"><p className="print-overline">Distribuição no período</p><div className="mt-4 space-y-3">{chartSources.map((source) => <div key={source.id} className="grid grid-cols-[36mm_1fr_auto] items-center gap-3 text-[8.5pt]"><span className="truncate font-medium text-slate-700">{source.name}</span><span className="print-comparison-track"><span className="print-comparison-bar print-comparison-current" style={{ width: `${getPrintBarWidth(source.currentValue, maximum)}%` }} /></span><strong>{formatMetricValue(source.currentValue, "integer", 0)}</strong></div>)}</div></article></div>
-      <div className="mt-6 grid grid-cols-3 gap-3">{sources.map((source) => <PrintLeadSourceCard key={source.id} source={source} />)}</div>
+
+      <div
+        className="print-metric-grid"
+        style={{
+          gridTemplateColumns: `repeat(${getPrintMetricColumns(metrics.length)}, minmax(0, 1fr))`,
+        }}
+      >
+        {metrics.map((metric) => (
+          <PrintMetricCard key={metric.id} metric={metric} />
+        ))}
+      </div>
+
+      {chartMetrics.length > 0 ? (
+        <section className="print-comparison-section">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="size-4 text-primary" aria-hidden="true" />
+            <div>
+              <p className="print-overline">Comparação com o mês anterior</p>
+              <h3>Leitura rápida dos principais indicadores</h3>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            {chartMetrics.map((metric) => (
+              <PrintComparisonCard key={metric.id} metric={metric} data={data} />
+            ))}
+          </div>
+        </section>
+      ) : null}
       <PrintFooter data={data} page={page} />
     </section>
   );
@@ -292,19 +340,76 @@ export function ReportPrintLayout({
   showCover?: boolean;
   periodHeading?: string;
 }) {
-  const platformPages = data.platforms.flatMap((platform) => chunkPrintItems(platform.metrics).map((metrics, index) => ({ platform, metrics, continuation: index > 0 })));
-  const leadPages = data.leadSources.length > 0 ? chunkPrintItems(data.leadSources) : [];
+  const platformPages = data.platforms.flatMap((platform) =>
+    chunkPrintItems(platform.metrics).map((metrics, index) => ({
+      platform,
+      metrics,
+      continuation: index > 0,
+    })),
+  );
+
+  const effectiveLeadGroups: ReportDashboardLeadSourceGroup[] =
+    data.leadSourceGroups && data.leadSourceGroups.length > 0
+      ? data.leadSourceGroups
+      : data.leadSources.map((source) => ({
+          id: source.id,
+          name: source.name,
+          slug: source.slug,
+          metrics: [
+            {
+              id: source.id,
+              name: source.name,
+              slug: source.slug,
+              valueType: source.valueType,
+              performanceDirection: source.performanceDirection,
+              comparisonMode: source.comparisonMode,
+              decimalPlaces: source.decimalPlaces,
+              currentValue: source.currentValue,
+              previousValue: source.previousValue,
+              comparison: source.comparison,
+            },
+          ],
+        }));
+
+  const leadGroupPages = effectiveLeadGroups.flatMap((group) =>
+    chunkPrintItems(group.metrics).map((metrics, index) => ({
+      group,
+      metrics,
+      continuation: index > 0,
+    })),
+  );
 
   return (
-    <article className="print-document public-report-light" style={data.client.accentColor ? { "--report-accent": data.client.accentColor } as CSSProperties : undefined}>
+    <article
+      className="print-document public-report-light"
+      style={
+        data.client.accentColor
+          ? ({ "--report-accent": data.client.accentColor } as CSSProperties)
+          : undefined
+      }
+    >
       {showCover ? <PrintCover data={data} /> : null}
       <PrintExecutiveSummary data={data} page={2} periodHeading={periodHeading} />
       {platformPages.map((entry, index) => (
-        <PrintPlatformPage key={`${entry.platform.id}-${entry.metrics[0]?.id ?? "empty"}`} data={data} platform={entry.platform} metrics={entry.metrics} continuation={entry.continuation} page={index + 3} />
+        <PrintPlatformPage
+          key={`${entry.platform.id}-${entry.metrics[0]?.id ?? "empty"}`}
+          data={data}
+          platform={entry.platform}
+          metrics={entry.metrics}
+          continuation={entry.continuation}
+          page={index + 3}
+        />
       ))}
-      {leadPages.map((sources, index) => {
-        return <PrintLeadSourcesPage key={sources[0]?.id ?? index} data={data} sources={sources} continuation={index > 0} page={platformPages.length + index + 3} />;
-      })}
+      {leadGroupPages.map((entry, index) => (
+        <PrintLeadGroupPage
+          key={`${entry.group.id}-${entry.metrics[0]?.id ?? "empty"}`}
+          data={data}
+          group={entry.group}
+          metrics={entry.metrics}
+          continuation={entry.continuation}
+          page={platformPages.length + index + 3}
+        />
+      ))}
     </article>
   );
 }
