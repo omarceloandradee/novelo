@@ -1,12 +1,12 @@
 import {
   ArrowDown,
   ArrowLeft,
+  BarChart3,
   ExternalLink,
   Gauge,
   Layers3,
   Palette,
   Pencil,
-  UsersRound,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -107,8 +107,8 @@ export default async function ClientDetailsPage({
           </AppSurface>
 
           <AppSurface className="border border-white/10 bg-white/[0.09] p-5 shadow-none">
-            <IconBox icon={UsersRound} tone="lilac" />
-            <p className="mt-7 text-[11px] font-bold uppercase tracking-[0.08em] text-white/55">Origens de leads</p>
+            <IconBox icon={BarChart3} tone="lilac" />
+            <p className="mt-7 text-[11px] font-bold uppercase tracking-[0.08em] text-white/55">Indicadores adicionais</p>
             <p className="mt-1 text-3xl font-semibold tracking-tight text-white tabular-nums">
               {client.lead_sources.length}
             </p>
@@ -187,15 +187,15 @@ export default async function ClientDetailsPage({
             <a
               href="#origens-de-leads"
               className="group flex items-center gap-3 rounded-2xl bg-surface-soft p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/10 dark:hover:bg-primary/20 hover:shadow-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              aria-label="Ir para origens de leads"
+              aria-label="Ir para indicadores adicionais"
             >
               <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-card text-primary shadow-surface dark:text-white">
-                <UsersRound className="size-5" aria-hidden="true" />
+                <BarChart3 className="size-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-foreground">Origem de leads</span>
+                <span className="block truncate text-sm font-semibold text-foreground">Indicadores adicionais</span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
-                  {client.lead_sources.length} {client.lead_sources.length === 1 ? "origem cadastrada" : "origens cadastradas"}
+                  {client.lead_sources.length} {client.lead_sources.length === 1 ? "indicador cadastrado" : "indicadores cadastrados"}
                 </span>
               </span>
               <ArrowDown className="size-4 shrink-0 text-primary transition-transform duration-200 group-hover:translate-y-0.5 dark:text-white" aria-hidden="true" />

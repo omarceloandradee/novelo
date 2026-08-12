@@ -1,11 +1,11 @@
 "use client";
 
 import {
+  BarChart3,
   CheckCircle2,
   LoaderCircle,
   Save,
   TriangleAlert,
-  UsersRound,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -302,7 +302,7 @@ export function ReportValuesEditor({
                     <AlertDialogTitle>Concluir este relatório?</AlertDialogTitle>
                     <AlertDialogDescription>
                       {progress.missingMetrics + progress.missingLeadSources > 0
-                        ? `Existem ${progress.missingMetrics} métricas e ${progress.missingLeadSources} origens sem preenchimento. Deseja concluir mesmo assim? As alterações pendentes serão salvas.`
+                        ? `Existem ${progress.missingMetrics} métricas e ${progress.missingLeadSources} indicadores adicionais sem preenchimento. Deseja concluir mesmo assim? As alterações pendentes serão salvas.`
                         : "Todos os campos estão preenchidos. As alterações pendentes serão salvas antes da conclusão."}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
@@ -435,10 +435,10 @@ export function ReportValuesEditor({
           <CardHeader className="px-5 pt-5 sm:px-6 sm:pt-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <IconBox icon={UsersRound} tone="lilac" />
+                <IconBox icon={BarChart3} tone="lilac" />
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Aquisição</p>
-                  <CardTitle className="mt-0.5 text-xl">Origens de Leads</CardTitle>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Indicadores</p>
+                  <CardTitle className="mt-0.5 text-xl">Indicadores adicionais</CardTitle>
                 </div>
               </div>
               <Badge variant="secondary">
@@ -448,7 +448,7 @@ export function ReportValuesEditor({
           </CardHeader>
           <CardContent className="p-3 pt-1 sm:p-4 sm:pt-1">
             <div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(7rem,0.7fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)] gap-4 px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground md:grid">
-              <span>Origem</span>
+              <span>Indicador</span>
               <span>{previousPeriodLabel}</span>
               <span>Mês atual</span>
               <span>Variação</span>

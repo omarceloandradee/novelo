@@ -35,7 +35,7 @@ export function ReportDashboard({
       {!embedded ? (
         <DashboardNavigation
           platforms={data.platforms}
-          hasLeadSources={data.leadSources.length > 0}
+          leadSources={data.leadSources}
           idPrefix={idPrefix}
         />
       ) : null}

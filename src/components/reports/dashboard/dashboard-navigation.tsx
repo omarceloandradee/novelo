@@ -5,20 +5,23 @@ import { useEffect, useState } from "react";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { getReportSectionId } from "@/lib/reports/anchors";
 import { cn } from "@/lib/utils";
-import type { ReportDashboardPlatform } from "@/types/report-dashboard";
+import type { ReportDashboardLeadSource, ReportDashboardPlatform } from "@/types/report-dashboard";
 
 type DashboardNavigationProps = {
   platforms: ReportDashboardPlatform[];
-  hasLeadSources: boolean;
+  leadSources: ReportDashboardLeadSource[];
   idPrefix?: string;
 };
 
 export function DashboardNavigation({
   platforms,
-  hasLeadSources,
+  leadSources,
   idPrefix,
 }: DashboardNavigationProps) {
   const overviewSectionId = getReportSectionId("visao-geral", idPrefix);
+  const additionalIndicatorsLabel = leadSources.length === 1
+    ? leadSources[0].name
+    : "Indicadores adicionais";
   const [activeSection, setActiveSection] = useState(overviewSectionId);
 
   useEffect(() => {
@@ -27,7 +30,7 @@ export function DashboardNavigation({
       ...platforms.map((platform) =>
         getReportSectionId(`plataforma-${platform.slug}`, idPrefix),
       ),
-      ...(hasLeadSources
+      ...(leadSources.length > 0
         ? [getReportSectionId("origens-de-leads", idPrefix)]
         : []),
     ];
@@ -57,7 +60,7 @@ export function DashboardNavigation({
       window.removeEventListener("scroll", updateActiveSection);
       window.removeEventListener("resize", updateActiveSection);
     };
-  }, [hasLeadSources, idPrefix, overviewSectionId, platforms]);
+  }, [idPrefix, leadSources.length, overviewSectionId, platforms]);
 
   const linkClassName = (sectionId: string, hasIcon = false) =>
     cn(
@@ -102,14 +105,14 @@ export function DashboardNavigation({
             </a>
           );
         })}
-        {hasLeadSources ? (
+        {leadSources.length > 0 ? (
           <a
             href={`#${getReportSectionId("origens-de-leads", idPrefix)}`}
             className={linkClassName(getReportSectionId("origens-de-leads", idPrefix))}
             aria-current={activeSection === getReportSectionId("origens-de-leads", idPrefix) ? "location" : undefined}
             onClick={() => setActiveSection(getReportSectionId("origens-de-leads", idPrefix))}
           >
-            Origem dos Leads
+            {additionalIndicatorsLabel}
           </a>
         ) : null}
       </div>

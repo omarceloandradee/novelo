@@ -1,4 +1,4 @@
-import { ArrowUpRight, UsersRound } from "lucide-react";
+import { ArrowUpRight, BarChart3 } from "lucide-react";
 
 import { ComparisonIndicator } from "@/components/reports/comparison-indicator";
 import { DeferredLeadSourcesChart } from "@/components/reports/dashboard/deferred-charts";
@@ -27,6 +27,7 @@ export function LeadSourcesSection({
 }) {
   const sectionId = getReportSectionId("origens-de-leads", idPrefix);
   const titleId = getReportSectionId("lead-sources-title", idPrefix);
+  const sectionTitle = sources.length === 1 ? sources[0].name : "Indicadores adicionais";
   return (
     <section
       id={sectionId}
@@ -35,30 +36,30 @@ export function LeadSourcesSection({
     >
       <SectionHeading
         id={titleId}
-        eyebrow="Aquisição"
-        title="Origem dos Leads"
-        description="Participação, volume e comparação das fontes que geraram oportunidades no período."
-        icon={<IconBox icon={UsersRound} tone="lilac" size="lg" />}
+        eyebrow="Indicadores adicionais"
+        title={sectionTitle}
+        description="Valores, participação e comparação dos indicadores informados no período."
+        icon={<IconBox icon={BarChart3} tone="lilac" size="lg" />}
       />
 
       <div className="mt-7 grid gap-4 lg:grid-cols-12">
         <article className="purple-surface report-avoid-break relative overflow-hidden rounded-2xl bg-novelo-deep p-6 text-white lg:col-span-4 lg:min-h-72">
           <div className="relative flex h-full flex-col justify-between gap-10">
             <div className="flex items-start justify-between gap-4">
-              <IconBox icon={UsersRound} tone="violet" size="lg" />
+              <IconBox icon={BarChart3} tone="violet" size="lg" />
               <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white/70">
                 {currentPeriodLabel}
               </span>
             </div>
             <div>
-              <p className="text-sm text-white/55">Total do período</p>
+              <p className="text-sm text-white/55">Total informado</p>
               <p className="mt-2 text-5xl font-semibold tracking-[-0.05em] tabular-nums sm:text-6xl">
                 {filledSourceCount === 0 ? "—" : formatMetricValue(total, "integer", 0)}
               </p>
               <p className="mt-3 text-sm text-white/55">
                 {filledSourceCount === 0
-                  ? "Nenhuma origem informada"
-                  : `${filledSourceCount} ${filledSourceCount === 1 ? "origem informada" : "origens informadas"}`}
+                  ? "Nenhum indicador informado"
+                  : `${filledSourceCount} ${filledSourceCount === 1 ? "indicador informado" : "indicadores informados"}`}
               </p>
             </div>
           </div>
@@ -83,7 +84,7 @@ export function LeadSourcesSection({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">{source.name}</p>
+                    <h3 className="text-sm font-medium text-muted-foreground">{source.name}</h3>
                     <p className="mt-2 text-3xl font-semibold tracking-[-0.04em] tabular-nums">{currentLabel}</p>
                   </div>
                   <ArrowUpRight className="size-4 text-primary/45 dark:text-white/55" aria-hidden="true" />
@@ -110,10 +111,10 @@ export function LeadSourcesSection({
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
               <div>
                 <h3 className="text-lg font-semibold tracking-tight">Distribuição do período</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Participação de cada origem no volume informado.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Participação de cada indicador no volume informado.</p>
               </div>
               <span className="rounded-full bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-surface">
-                {formatMetricValue(total, "integer", 0)} leads
+                {formatMetricValue(total, "integer", 0)} informado
               </span>
             </div>
             <DeferredLeadSourcesChart

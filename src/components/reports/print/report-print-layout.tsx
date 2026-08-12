@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, CheckCircle2, CircleMinus, TrendingDown, TrendingUp, UsersRound } from "lucide-react";
+import { BarChart3, CalendarDays, CheckCircle2, CircleMinus, TrendingDown, TrendingUp } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { ClientLogo } from "@/components/clients/client-logo";
@@ -269,13 +269,14 @@ function PrintLeadSourceCard({ source }: { source: ReportDashboardLeadSource }) 
 function PrintLeadSourcesPage({ data, sources, page, continuation }: { data: ReportDashboardData; sources: ReportDashboardLeadSource[]; page: number; continuation: boolean }) {
   const chartSources = sources.filter((source) => source.currentValue !== null);
   const maximum = Math.max(...chartSources.map((source) => source.currentValue ?? 0), 1);
+  const sectionTitle = sources.length === 1 ? sources[0].name : "Indicadores adicionais";
   return (
     <section className="print-page">
       <header className="print-platform-header">
-        <div className="flex items-center gap-4"><span className="print-platform-icon"><UsersRound className="size-6 text-primary" aria-hidden="true" /></span><div><p className="print-overline">{continuation ? "Aquisição · continuação" : "Aquisição"}</p><h2>Origem dos Leads</h2><p>Volume, participação e comparação das fontes do período.</p></div></div>
-        <span className="print-count-badge">{data.filledLeadSourceCount} {data.filledLeadSourceCount === 1 ? "origem" : "origens"}</span>
+        <div className="flex items-center gap-4"><span className="print-platform-icon"><BarChart3 className="size-6 text-primary" aria-hidden="true" /></span><div><p className="print-overline">{continuation ? "Indicadores · continuação" : "Indicadores adicionais"}</p><h2>{sectionTitle}</h2><p>Valores, participação e comparação dos indicadores do período.</p></div></div>
+        <span className="print-count-badge">{data.filledLeadSourceCount} {data.filledLeadSourceCount === 1 ? "indicador" : "indicadores"}</span>
       </header>
-      <div className="mt-6 grid grid-cols-[0.62fr_1.38fr] gap-5"><article className="print-lead-total"><p>{continuation ? "Origens em continuidade" : "Total de leads"}</p><strong>{continuation ? sources.length : data.filledLeadSourceCount === 0 ? "—" : formatMetricValue(data.leadTotal, "integer", 0)}</strong><span>{continuation ? "fontes nesta página" : data.report.periodLabel}</span></article><article className="print-lead-chart"><p className="print-overline">Distribuição no período</p><div className="mt-4 space-y-3">{chartSources.map((source) => <div key={source.id} className="grid grid-cols-[36mm_1fr_auto] items-center gap-3 text-[8.5pt]"><span className="truncate font-medium text-slate-700">{source.name}</span><span className="print-comparison-track"><span className="print-comparison-bar print-comparison-current" style={{ width: `${getPrintBarWidth(source.currentValue, maximum)}%` }} /></span><strong>{formatMetricValue(source.currentValue, "integer", 0)}</strong></div>)}</div></article></div>
+      <div className="mt-6 grid grid-cols-[0.62fr_1.38fr] gap-5"><article className="print-lead-total"><p>{continuation ? "Indicadores em continuidade" : "Total informado"}</p><strong>{continuation ? sources.length : data.filledLeadSourceCount === 0 ? "—" : formatMetricValue(data.leadTotal, "integer", 0)}</strong><span>{continuation ? "indicadores nesta página" : data.report.periodLabel}</span></article><article className="print-lead-chart"><p className="print-overline">Distribuição no período</p><div className="mt-4 space-y-3">{chartSources.map((source) => <div key={source.id} className="grid grid-cols-[36mm_1fr_auto] items-center gap-3 text-[8.5pt]"><span className="truncate font-medium text-slate-700">{source.name}</span><span className="print-comparison-track"><span className="print-comparison-bar print-comparison-current" style={{ width: `${getPrintBarWidth(source.currentValue, maximum)}%` }} /></span><strong>{formatMetricValue(source.currentValue, "integer", 0)}</strong></div>)}</div></article></div>
       <div className="mt-6 grid grid-cols-3 gap-3">{sources.map((source) => <PrintLeadSourceCard key={source.id} source={source} />)}</div>
       <PrintFooter data={data} page={page} />
     </section>

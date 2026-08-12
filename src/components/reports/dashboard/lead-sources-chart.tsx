@@ -30,13 +30,13 @@ export function LeadSourcesChart({
   return (
     <figure className="mt-5">
       <figcaption className="sr-only">
-        Distribuição das origens em {periodLabel}: {description}.
+        Distribuição dos indicadores em {periodLabel}: {description}.
       </figcaption>
       <div
         className="w-full"
         style={{ height: Math.max(220, chartData.length * 46) }}
         role="img"
-        aria-label={`Distribuição das origens em ${periodLabel}: ${description}.`}
+        aria-label={`Distribuição dos indicadores em ${periodLabel}: ${description}.`}
       >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart

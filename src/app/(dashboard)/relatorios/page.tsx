@@ -204,7 +204,7 @@ export default async function ReportsPage({
                           <span>{report.platformCount} plataformas</span>
                           <span>·</span>
                           <span>{report.metricFilled}/{report.metricTotal} métricas</span>
-                          {report.leadSourceTotal > 0 ? <><span>·</span><span>{report.leadSourceFilled}/{report.leadSourceTotal} origens</span></> : null}
+                          {report.leadSourceTotal > 0 ? <><span>·</span><span>{report.leadSourceFilled}/{report.leadSourceTotal} indicadores</span></> : null}
                         </div>
                       </div>
 

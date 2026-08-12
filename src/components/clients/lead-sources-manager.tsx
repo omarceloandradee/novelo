@@ -3,6 +3,7 @@
 import {
   ArrowDown,
   ArrowUp,
+  BarChart3,
   LoaderCircle,
   Pencil,
   Plus,
@@ -109,14 +110,17 @@ export function LeadSourcesManager({
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Origens de Leads</h2>
+          <div className="flex items-center gap-2">
+            <BarChart3 className="size-5 text-primary" aria-hidden="true" />
+            <h2 className="text-lg font-semibold">Indicadores adicionais</h2>
+          </div>
           <p className="text-sm text-muted-foreground">
-            Cadastre as origens disponíveis para os futuros relatórios deste cliente.
+            Cadastre indicadores adicionais para os futuros relatórios deste cliente.
           </p>
         </div>
         <Button type="button" size="sm" onClick={openCreateDialog}>
           <Plus aria-hidden="true" />
-          Adicionar origem
+          Adicionar indicador
         </Button>
       </div>
 
@@ -215,7 +219,7 @@ export function LeadSourcesManager({
                     <AlertDialogHeader>
                       <AlertDialogTitle>Excluir {source.name}?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        A origem será removida das configurações deste cliente.
+                        O indicador será removido das configurações deste cliente.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -229,7 +233,7 @@ export function LeadSourcesManager({
                             )
                           }
                         >
-                          Excluir origem
+                          Excluir indicador
                         </Button>
                       </AlertDialogAction>
                     </AlertDialogFooter>
@@ -241,9 +245,9 @@ export function LeadSourcesManager({
         </div>
       ) : (
         <div className="rounded-2xl bg-surface-soft p-8 text-center">
-          <p className="font-medium">Nenhuma origem cadastrada</p>
+          <p className="font-medium">Nenhum indicador cadastrado</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Adicione apenas as origens que este cliente utiliza.
+            Adicione os indicadores que este cliente utiliza.
           </p>
         </div>
       )}
@@ -260,10 +264,10 @@ export function LeadSourcesManager({
           <form onSubmit={handleSave}>
             <DialogHeader>
               <DialogTitle>
-                {editingSource ? "Editar origem" : "Adicionar origem"}
+                {editingSource ? "Editar indicador" : "Adicionar indicador"}
               </DialogTitle>
               <DialogDescription>
-                Use um nome livre que represente a origem dos leads deste cliente.
+                Use um nome livre que represente este indicador para o cliente.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 py-5">

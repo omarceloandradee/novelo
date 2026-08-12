@@ -352,7 +352,7 @@ export async function createLeadSourceAction(
     if (error) throw new Error(error.message);
 
     revalidateClientPaths(parsed.data.clientId);
-    return { success: true, message: "Origem adicionada." };
+    return { success: true, message: "Indicador adicionado." };
   } catch (error) {
     return getActionError(error);
   }
@@ -369,7 +369,7 @@ export async function updateLeadSourceAction(
     if (!parsedSourceId.success || !parsed.success) {
       return {
         success: false,
-        message: parsed.success ? "Origem inválida." : parsed.error.issues[0].message,
+        message: parsed.success ? "Indicador inválido." : parsed.error.issues[0].message,
       };
     }
 
@@ -391,10 +391,10 @@ export async function updateLeadSourceAction(
       .select("id")
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!data) return { success: false, message: "Origem não encontrada." };
+    if (!data) return { success: false, message: "Indicador não encontrado." };
 
     revalidateClientPaths(parsed.data.clientId);
-    return { success: true, message: "Origem atualizada." };
+    return { success: true, message: "Indicador atualizado." };
   } catch (error) {
     return getActionError(error);
   }
@@ -409,7 +409,7 @@ export async function setLeadSourceStatusAction(
     const source = uuidSchema.safeParse(sourceId);
     const client = uuidSchema.safeParse(clientId);
     if (!source.success || !client.success || typeof isActive !== "boolean") {
-      return { success: false, message: "Origem inválida." };
+      return { success: false, message: "Indicador inválido." };
     }
 
     const supabase = await requireAuthenticatedClient();
@@ -421,7 +421,7 @@ export async function setLeadSourceStatusAction(
       .select("id")
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!data) return { success: false, message: "Origem não encontrada." };
+    if (!data) return { success: false, message: "Indicador não encontrado." };
 
     revalidateClientPaths(client.data);
     return { success: true };
@@ -438,7 +438,7 @@ export async function deleteLeadSourceAction(
     const source = uuidSchema.safeParse(sourceId);
     const client = uuidSchema.safeParse(clientId);
     if (!source.success || !client.success) {
-      return { success: false, message: "Origem inválida." };
+      return { success: false, message: "Indicador inválido." };
     }
 
     const supabase = await requireAuthenticatedClient();
@@ -450,10 +450,10 @@ export async function deleteLeadSourceAction(
       .select("id")
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!data) return { success: false, message: "Origem não encontrada." };
+    if (!data) return { success: false, message: "Indicador não encontrado." };
 
     revalidateClientPaths(client.data);
-    return { success: true, message: "Origem excluída." };
+    return { success: true, message: "Indicador excluído." };
   } catch (error) {
     return getActionError(error);
   }
@@ -487,7 +487,7 @@ export async function reorderLeadSourceAction(
     const currentIndex = data.findIndex((item) => item.id === source.data);
     const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
     if (currentIndex < 0 || targetIndex < 0 || targetIndex >= data.length) {
-      return { success: false, message: "Esta origem já está no limite da lista." };
+      return { success: false, message: "Este indicador já está no limite da lista." };
     }
 
     const current = data[currentIndex];
