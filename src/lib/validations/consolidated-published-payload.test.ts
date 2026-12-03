@@ -3,10 +3,14 @@ import test from "node:test";
 
 import {
   consolidatedPublishedPayloadV1Schema,
+  consolidatedPublishedPayloadV2Schema,
   parseConsolidatedPublishedPayload,
 } from "@/lib/validations/consolidated-published-payload";
 import { getPreviousReportPeriod } from "@/lib/reports/format";
-import type { ConsolidatedPublishedPayloadV1 } from "@/types/consolidated-report";
+import type {
+  ConsolidatedPublishedPayloadV1,
+  ConsolidatedPublishedPayloadV2,
+} from "@/types/consolidated-report";
 
 const mayPeriod = "2026-05-01";
 const junePeriod = "2026-06-01";
@@ -104,11 +108,124 @@ function clonePayload() {
   return structuredClone(createValidPayload());
 }
 
+function createMetric(
+  key: string,
+  slug: string,
+  sortOrder: number,
+  currentValue: number | null,
+  previousValue: number | null,
+) {
+  return {
+    key,
+    name: key,
+    slug,
+    valueType: "integer" as const,
+    performanceDirection: "higher_is_better" as const,
+    comparisonMode: "percentage" as const,
+    decimalPlaces: 0,
+    sortOrder,
+    currentValue,
+    previousValue,
+  };
+}
+
+function createValidV2Payload(): ConsolidatedPublishedPayloadV2 {
+  const flatPayload = clonePayload();
+
+  return {
+    ...flatPayload,
+    version: 2,
+    reports: flatPayload.reports.map((report, index) => ({
+      ...report,
+      leadSources:
+        index === 0
+          ? [
+              {
+                key: "email",
+                name: "E-mail",
+                slug: "email",
+                sortOrder: 1,
+                metrics: [
+                  createMetric("newsletter", "leads", 1, 32, 29),
+                  createMetric("automation", "subscribers", 2, 12, 10),
+                ],
+              },
+              {
+                key: "crm",
+                name: "CRM",
+                slug: "crm",
+                sortOrder: 2,
+                metrics: [createMetric("contacts", "leads", 1, 18, 16)],
+              },
+            ]
+          : [],
+    })),
+  };
+}
+
 test("aceita o contrato pÃºblico V1 mÃ­nimo com dois meses", () => {
   const payload = clonePayload();
   const parsed = parseConsolidatedPublishedPayload(payload);
 
   assert.deepEqual(parsed, payload);
+});
+
+test("V1 aceita snapshots flat histÃ³ricos com configuraÃ§Ãµes opcionais", () => {
+  const payload = clonePayload();
+  Object.assign(payload.reports[0].leadSources[0], {
+    valueType: "decimal",
+    performanceDirection: "lower_is_better",
+    comparisonMode: "absolute",
+    decimalPlaces: 2,
+  });
+
+  assert.deepEqual(parseConsolidatedPublishedPayload(payload), payload);
+});
+
+test("V2 aceita origens agrupadas, mÃºltiplas mÃ©tricas e slugs iguais em grupos distintos", () => {
+  const payload = createValidV2Payload();
+  const parsed = parseConsolidatedPublishedPayload(payload);
+
+  assert.deepEqual(parsed, payload);
+  assert.equal(parsed?.version, 2);
+  if (parsed?.version !== 2) return;
+  assert.equal(parsed.reports[0].leadSources.length, 2);
+  assert.equal(parsed.reports[0].leadSources[0].metrics.length, 2);
+  assert.equal(
+    parsed.reports[0].leadSources[0].metrics[0].slug,
+    parsed.reports[0].leadSources[1].metrics[0].slug,
+  );
+});
+
+test("V2 rejeita mÃ©tricas repetidas no mesmo grupo e campos extras", () => {
+  const duplicateKey = createValidV2Payload();
+  duplicateKey.reports[0].leadSources[0].metrics[1].key =
+    duplicateKey.reports[0].leadSources[0].metrics[0].key;
+  assert.equal(parseConsolidatedPublishedPayload(duplicateKey), null);
+
+  const duplicateSlug = createValidV2Payload();
+  duplicateSlug.reports[0].leadSources[0].metrics[1].slug =
+    duplicateSlug.reports[0].leadSources[0].metrics[0].slug;
+  assert.equal(parseConsolidatedPublishedPayload(duplicateSlug), null);
+
+  const unexpectedField = createValidV2Payload();
+  const metric = unexpectedField.reports[0].leadSources[0].metrics[0] as Record<
+    string,
+    unknown
+  >;
+  metric.metric_id = "internal";
+  assert.equal(parseConsolidatedPublishedPayload(unexpectedField), null);
+});
+
+test("schemas versionados rejeitam a estrutura de leadSources da outra versÃ£o", () => {
+  const v1WithMetrics = clonePayload();
+  (v1WithMetrics.reports[0].leadSources[0] as Record<string, unknown>).metrics = [];
+  assert.equal(parseConsolidatedPublishedPayload(v1WithMetrics), null);
+
+  const v2WithFlatValues = createValidV2Payload();
+  (v2WithFlatValues.reports[0].leadSources[0] as Record<string, unknown>)
+    .currentValue = 32;
+  assert.equal(parseConsolidatedPublishedPayload(v2WithFlatValues), null);
 });
 
 test("normaliza o tÃ­tulo e rejeita versÃ£o desconhecida ou campos extras", () => {
@@ -294,4 +411,34 @@ test("rejeita valores anteriores quando o comparativo congelado nÃ£o existe", 
   });
   payload.reports[0].leadSources[0].previousValue = null;
   assert.notEqual(parseConsolidatedPublishedPayload(payload), null);
+});
+
+test("V2 valida previousValue dentro das mÃ©tricas sem perÃ­odo anterior", () => {
+  const payload = createValidV2Payload();
+  const report = payload.reports[0];
+  report.previousReportExists = false;
+  report.platforms.forEach((platform) => {
+    platform.metrics.forEach((metric) => {
+      metric.previousValue = null;
+    });
+  });
+  report.leadSources.forEach((leadSource) => {
+    leadSource.metrics.forEach((metric) => {
+      metric.previousValue = null;
+    });
+  });
+  assert.notEqual(parseConsolidatedPublishedPayload(payload), null);
+
+  const invalid = structuredClone(payload);
+  invalid.reports[0].leadSources[0].metrics[1].previousValue = 10;
+  const result = consolidatedPublishedPayloadV2Schema.safeParse(invalid);
+  assert.equal(result.success, false);
+  if (result.success) return;
+  assert.ok(
+    result.error.issues.some(
+      (issue) =>
+        issue.path.join(".") ===
+        "reports.0.leadSources.0.metrics.1.previousValue",
+    ),
+  );
 });

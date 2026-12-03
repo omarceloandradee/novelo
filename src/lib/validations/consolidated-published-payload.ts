@@ -37,19 +37,36 @@ function hasUniqueKeys(values: readonly { key: string }[]) {
   return new Set(values.map((value) => value.key)).size === values.length;
 }
 
+function hasUniqueValues(values: readonly string[]) {
+  return new Set(values).size === values.length;
+}
+
 const nonEmptyStringSchema = z.string().trim().min(1);
 const nullableNumberSchema = z.number().finite().nullable();
+const metricValueTypeSchema = z.enum([
+  "integer",
+  "number",
+  "decimal",
+  "percentage",
+  "currency",
+]);
+const performanceDirectionSchema = z.enum([
+  "higher_is_better",
+  "lower_is_better",
+  "neutral",
+]);
+const comparisonModeSchema = z.enum(["percentage", "absolute", "none"]);
 const storagePathSchema = nonEmptyStringSchema.refine(
   (value) => !value.startsWith("/") && !/^[a-z][a-z\d+.-]*:/i.test(value),
-  "A logo deve ser armazenada como um path do Storage, nÃ£o como URL.",
+  "A logo deve ser armazenada como um path do Storage, n\u00e3o como URL.",
 );
 
 export const consolidatedPublishedPeriodSchema = z
   .string()
-  .refine(isValidCalendarDate, "Use uma data vÃ¡lida no formato YYYY-MM-DD.")
+  .refine(isValidCalendarDate, "Use uma data v\u00e1lida no formato YYYY-MM-DD.")
   .refine(
     (value) => value.endsWith("-01"),
-    "Os perÃ­odos do relatÃ³rio devem iniciar no primeiro dia do mÃªs.",
+    "Os per\u00edodos do relat\u00f3rio devem iniciar no primeiro dia do m\u00eas.",
   );
 
 export const consolidatedPublishedClientSnapshotSchema = z
@@ -66,13 +83,9 @@ export const consolidatedPublishedMetricSchema = z
     key: nonEmptyStringSchema,
     name: nonEmptyStringSchema,
     slug: nonEmptyStringSchema,
-    valueType: z.enum(["integer", "number", "decimal", "percentage", "currency"]),
-    performanceDirection: z.enum([
-      "higher_is_better",
-      "lower_is_better",
-      "neutral",
-    ]),
-    comparisonMode: z.enum(["percentage", "absolute", "none"]),
+    valueType: metricValueTypeSchema,
+    performanceDirection: performanceDirectionSchema,
+    comparisonMode: comparisonModeSchema,
     decimalPlaces: z.number().int().min(0).max(6),
     sortOrder: z.number().int(),
     currentValue: nullableNumberSchema,
@@ -95,12 +108,13 @@ export const consolidatedPublishedPlatformSchema = z
 
     context.addIssue({
       code: "custom",
-      message: "As mÃ©tricas de uma plataforma devem ter chaves Ãºnicas.",
+      message: "As m\u00e9tricas de uma plataforma devem ter chaves \u00fanicas.",
       path: ["metrics"],
     });
   });
 
-export const consolidatedPublishedLeadSourceSchema = z
+/** V1 keeps the historical flat lead-source representation. */
+export const consolidatedPublishedLeadSourceV1Schema = z
   .object({
     key: nonEmptyStringSchema,
     name: nonEmptyStringSchema,
@@ -108,70 +122,155 @@ export const consolidatedPublishedLeadSourceSchema = z
     sortOrder: z.number().int(),
     currentValue: nullableNumberSchema,
     previousValue: nullableNumberSchema,
+    valueType: metricValueTypeSchema.optional(),
+    performanceDirection: performanceDirectionSchema.optional(),
+    comparisonMode: comparisonModeSchema.optional(),
+    decimalPlaces: z.number().int().min(0).max(6).optional(),
   })
   .strict();
 
-export const consolidatedPublishedReportSchema = z
+/** V2 stores each lead-source group with its own strictly validated metrics. */
+export const consolidatedPublishedLeadSourceV2Schema = z
   .object({
-    periodStart: consolidatedPublishedPeriodSchema,
-    previousPeriodStart: consolidatedPublishedPeriodSchema,
-    previousReportExists: z.boolean(),
-    client: consolidatedPublishedClientSnapshotSchema,
-    platforms: z.array(consolidatedPublishedPlatformSchema),
-    leadSources: z.array(consolidatedPublishedLeadSourceSchema),
+    key: nonEmptyStringSchema,
+    name: nonEmptyStringSchema,
+    slug: nonEmptyStringSchema,
+    sortOrder: z.number().int(),
+    metrics: z.array(consolidatedPublishedMetricSchema),
   })
   .strict()
-  .superRefine((report, context) => {
-    if (report.previousPeriodStart !== getPreviousReportPeriod(report.periodStart)) {
+  .superRefine((leadSource, context) => {
+    if (!hasUniqueKeys(leadSource.metrics)) {
       context.addIssue({
         code: "custom",
-        message: "O perÃ­odo anterior deve ser o mÃªs-calendÃ¡rio imediatamente anterior.",
-        path: ["previousPeriodStart"],
+        message: "As m\u00e9tricas de uma origem devem ter chaves \u00fanicas.",
+        path: ["metrics"],
       });
     }
 
-    if (!hasUniqueKeys(report.platforms)) {
+    if (!hasUniqueValues(leadSource.metrics.map((metric) => metric.slug))) {
       context.addIssue({
         code: "custom",
-        message: "As plataformas de um relatÃ³rio devem ter chaves Ãºnicas.",
-        path: ["platforms"],
+        message: "As m\u00e9tricas de uma origem devem ter slugs \u00fanicos.",
+        path: ["metrics"],
       });
     }
+  });
 
-    if (!hasUniqueKeys(report.leadSources)) {
-      context.addIssue({
-        code: "custom",
-        message: "As fontes de lead de um relatÃ³rio devem ter chaves Ãºnicas.",
-        path: ["leadSources"],
-      });
-    }
+/** Legacy export retained for callers that use the original flat V1 shape. */
+export const consolidatedPublishedLeadSourceSchema =
+  consolidatedPublishedLeadSourceV1Schema;
 
-    if (report.previousReportExists) return;
+type PublishedReportRefinementShape = {
+  periodStart: string;
+  previousPeriodStart: string;
+  previousReportExists: boolean;
+  platforms: { key: string; metrics: { previousValue: number | null }[] }[];
+  leadSources: (
+    | { key: string; previousValue: number | null }
+    | { key: string; metrics: { previousValue: number | null }[] }
+  )[];
+};
 
-    report.platforms.forEach((platform, platformIndex) => {
-      platform.metrics.forEach((metric, metricIndex) => {
-        if (metric.previousValue !== null) {
-          context.addIssue({
-            code: "custom",
-            message:
-              "NÃ£o inclua valores anteriores quando nÃ£o houver perÃ­odo anterior permitido.",
-            path: ["platforms", platformIndex, "metrics", metricIndex, "previousValue"],
-          });
-        }
-      });
+function validatePublishedReport(
+  report: PublishedReportRefinementShape,
+  context: z.RefinementCtx,
+) {
+  if (report.previousPeriodStart !== getPreviousReportPeriod(report.periodStart)) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "O per\u00edodo anterior deve ser o m\u00eas-calend\u00e1rio imediatamente anterior.",
+      path: ["previousPeriodStart"],
     });
+  }
 
-    report.leadSources.forEach((leadSource, leadSourceIndex) => {
-      if (leadSource.previousValue !== null) {
+  if (!hasUniqueKeys(report.platforms)) {
+    context.addIssue({
+      code: "custom",
+      message: "As plataformas de um relat\u00f3rio devem ter chaves \u00fanicas.",
+      path: ["platforms"],
+    });
+  }
+
+  if (!hasUniqueKeys(report.leadSources)) {
+    context.addIssue({
+      code: "custom",
+      message: "As fontes de lead de um relat\u00f3rio devem ter chaves \u00fanicas.",
+      path: ["leadSources"],
+    });
+  }
+
+  if (report.previousReportExists) return;
+
+  report.platforms.forEach((platform, platformIndex) => {
+    platform.metrics.forEach((metric, metricIndex) => {
+      if (metric.previousValue !== null) {
         context.addIssue({
           code: "custom",
           message:
-            "NÃ£o inclua valores anteriores quando nÃ£o houver perÃ­odo anterior permitido.",
-          path: ["leadSources", leadSourceIndex, "previousValue"],
+            "N\u00e3o inclua valores anteriores quando n\u00e3o houver per\u00edodo anterior permitido.",
+          path: ["platforms", platformIndex, "metrics", metricIndex, "previousValue"],
         });
       }
     });
   });
+
+  report.leadSources.forEach((leadSource, leadSourceIndex) => {
+    if ("metrics" in leadSource) {
+      leadSource.metrics.forEach((metric, metricIndex) => {
+        if (metric.previousValue !== null) {
+          context.addIssue({
+            code: "custom",
+            message:
+              "N\u00e3o inclua valores anteriores quando n\u00e3o houver per\u00edodo anterior permitido.",
+            path: [
+              "leadSources",
+              leadSourceIndex,
+              "metrics",
+              metricIndex,
+              "previousValue",
+            ],
+          });
+        }
+      });
+    } else if (leadSource.previousValue !== null) {
+      context.addIssue({
+        code: "custom",
+        message:
+          "N\u00e3o inclua valores anteriores quando n\u00e3o houver per\u00edodo anterior permitido.",
+        path: ["leadSources", leadSourceIndex, "previousValue"],
+      });
+    }
+  });
+}
+
+const publishedReportBaseShape = {
+  periodStart: consolidatedPublishedPeriodSchema,
+  previousPeriodStart: consolidatedPublishedPeriodSchema,
+  previousReportExists: z.boolean(),
+  client: consolidatedPublishedClientSnapshotSchema,
+  platforms: z.array(consolidatedPublishedPlatformSchema),
+};
+
+export const consolidatedPublishedReportV1Schema = z
+  .object({
+    ...publishedReportBaseShape,
+    leadSources: z.array(consolidatedPublishedLeadSourceV1Schema),
+  })
+  .strict()
+  .superRefine(validatePublishedReport);
+
+export const consolidatedPublishedReportV2Schema = z
+  .object({
+    ...publishedReportBaseShape,
+    leadSources: z.array(consolidatedPublishedLeadSourceV2Schema),
+  })
+  .strict()
+  .superRefine(validatePublishedReport);
+
+/** Legacy export retained for callers that validate the original flat V1 report. */
+export const consolidatedPublishedReportSchema = consolidatedPublishedReportV1Schema;
 
 const periodRangeSchema = z
   .object({
@@ -180,108 +279,139 @@ const periodRangeSchema = z
   })
   .strict()
   .refine((range) => range.start <= range.end, {
-    message: "O inÃ­cio do intervalo deve ser anterior ou igual ao fim.",
+    message: "O in\u00edcio do intervalo deve ser anterior ou igual ao fim.",
     path: ["end"],
   });
 
-export const consolidatedPublishedPayloadSchema = z
-  .object({
-    version: z.union([z.literal(1), z.literal(2)]),
-    title: z.string().trim().min(1).max(160),
-    client: consolidatedPublishedClientSnapshotSchema,
-    periodRange: periodRangeSchema,
-    includedPeriods: z.array(consolidatedPublishedPeriodSchema).min(2),
-    reports: z.array(consolidatedPublishedReportSchema),
-  })
-  .strict()
-  .superRefine((payload, context) => {
-    const includedPeriodSet = new Set(payload.includedPeriods);
-    const reportPeriods = payload.reports.map((report) => report.periodStart);
-    const reportPeriodSet = new Set(reportPeriods);
+type PublishedPayloadRefinementShape = {
+  periodRange: { start: string; end: string };
+  includedPeriods: string[];
+  reports: { periodStart: string }[];
+};
 
-    if (includedPeriodSet.size !== payload.includedPeriods.length) {
-      context.addIssue({
-        code: "custom",
-        message: "Os períodos incluídos devem ser únicos.",
-        path: ["includedPeriods"],
-      });
-    }
+function validatePublishedPayload(
+  payload: PublishedPayloadRefinementShape,
+  context: z.RefinementCtx,
+) {
+  const includedPeriodSet = new Set(payload.includedPeriods);
+  const reportPeriods = payload.reports.map((report) => report.periodStart);
+  const reportPeriodSet = new Set(reportPeriods);
 
-    if (!isAscending(payload.includedPeriods)) {
-      context.addIssue({
-        code: "custom",
-        message: "Os períodos incluídos devem estar em ordem cronológica crescente.",
-        path: ["includedPeriods"],
-      });
-    }
-
-    if (payload.includedPeriods[0] !== payload.periodRange.start) {
-      context.addIssue({
-        code: "custom",
-        message: "O primeiro período incluído deve coincidir com o início do intervalo.",
-        path: ["includedPeriods", 0],
-      });
-    }
-
-    if (payload.includedPeriods.at(-1) !== payload.periodRange.end) {
-      context.addIssue({
-        code: "custom",
-        message: "O último período incluído deve coincidir com o fim do intervalo.",
-        path: ["includedPeriods", payload.includedPeriods.length - 1],
-      });
-    }
-
-    payload.includedPeriods.forEach((period, index) => {
-      if (period < payload.periodRange.start || period > payload.periodRange.end) {
-        context.addIssue({
-          code: "custom",
-          message: "O período incluído deve estar dentro do intervalo informado.",
-          path: ["includedPeriods", index],
-        });
-      }
+  if (includedPeriodSet.size !== payload.includedPeriods.length) {
+    context.addIssue({
+      code: "custom",
+      message: "Os per\u00edodos inclu\u00eddos devem ser \u00fanicos.",
+      path: ["includedPeriods"],
     });
+  }
 
-    if (payload.reports.length !== payload.includedPeriods.length) {
+  if (!isAscending(payload.includedPeriods)) {
+    context.addIssue({
+      code: "custom",
+      message: "Os per\u00edodos inclu\u00eddos devem estar em ordem cronol\u00f3gica crescente.",
+      path: ["includedPeriods"],
+    });
+  }
+
+  if (payload.includedPeriods[0] !== payload.periodRange.start) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "O primeiro per\u00edodo inclu\u00eddo deve coincidir com o in\u00edcio do intervalo.",
+      path: ["includedPeriods", 0],
+    });
+  }
+
+  if (payload.includedPeriods.at(-1) !== payload.periodRange.end) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "O \u00faltimo per\u00edodo inclu\u00eddo deve coincidir com o fim do intervalo.",
+      path: ["includedPeriods", payload.includedPeriods.length - 1],
+    });
+  }
+
+  payload.includedPeriods.forEach((period, index) => {
+    if (period < payload.periodRange.start || period > payload.periodRange.end) {
       context.addIssue({
         code: "custom",
-        message: "A quantidade de relatórios deve corresponder à quantidade de períodos incluídos.",
-        path: ["reports"],
-      });
-    }
-
-    if (reportPeriodSet.size !== reportPeriods.length) {
-      context.addIssue({
-        code: "custom",
-        message: "Cada relatório deve representar um período único.",
-        path: ["reports"],
-      });
-    }
-
-    if (!isAscending(reportPeriods)) {
-      context.addIssue({
-        code: "custom",
-        message: "Os relatórios devem estar em ordem cronológica crescente.",
-        path: ["reports"],
-      });
-    }
-
-    if (
-      reportPeriodSet.size !== includedPeriodSet.size ||
-      [...reportPeriodSet].some((period) => !includedPeriodSet.has(period))
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: "Os relatórios devem corresponder exatamente aos períodos incluídos.",
-        path: ["reports"],
+        message: "O per\u00edodo inclu\u00eddo deve estar dentro do intervalo informado.",
+        path: ["includedPeriods", index],
       });
     }
   });
 
-export const consolidatedPublishedPayloadV1Schema = consolidatedPublishedPayloadSchema;
+  if (payload.reports.length !== payload.includedPeriods.length) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "A quantidade de relat\u00f3rios deve corresponder \u00e0 quantidade de per\u00edodos inclu\u00eddos.",
+      path: ["reports"],
+    });
+  }
+
+  if (reportPeriodSet.size !== reportPeriods.length) {
+    context.addIssue({
+      code: "custom",
+      message: "Cada relat\u00f3rio deve representar um per\u00edodo \u00fanico.",
+      path: ["reports"],
+    });
+  }
+
+  if (!isAscending(reportPeriods)) {
+    context.addIssue({
+      code: "custom",
+      message: "Os relat\u00f3rios devem estar em ordem cronol\u00f3gica crescente.",
+      path: ["reports"],
+    });
+  }
+
+  if (
+    reportPeriodSet.size !== includedPeriodSet.size ||
+    [...reportPeriodSet].some((period) => !includedPeriodSet.has(period))
+  ) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "Os relat\u00f3rios devem corresponder exatamente aos per\u00edodos inclu\u00eddos.",
+      path: ["reports"],
+    });
+  }
+}
+
+const publishedPayloadBaseShape = {
+  title: z.string().trim().min(1).max(160),
+  client: consolidatedPublishedClientSnapshotSchema,
+  periodRange: periodRangeSchema,
+  includedPeriods: z.array(consolidatedPublishedPeriodSchema).min(2),
+};
+
+export const consolidatedPublishedPayloadV1Schema = z
+  .object({
+    ...publishedPayloadBaseShape,
+    version: z.literal(1),
+    reports: z.array(consolidatedPublishedReportV1Schema),
+  })
+  .strict()
+  .superRefine(validatePublishedPayload);
+
+export const consolidatedPublishedPayloadV2Schema = z
+  .object({
+    ...publishedPayloadBaseShape,
+    version: z.literal(2),
+    reports: z.array(consolidatedPublishedReportV2Schema),
+  })
+  .strict()
+  .superRefine(validatePublishedPayload);
+
+export const consolidatedPublishedPayloadSchema = z.union([
+  consolidatedPublishedPayloadV1Schema,
+  consolidatedPublishedPayloadV2Schema,
+]);
 
 export function parseConsolidatedPublishedPayload(
   value: unknown,
 ): ConsolidatedPublishedPayload | null {
   const parsed = consolidatedPublishedPayloadSchema.safeParse(value);
-  return parsed.success ? (parsed.data as ConsolidatedPublishedPayload) : null;
+  return parsed.success ? parsed.data : null;
 }

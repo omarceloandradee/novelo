@@ -45,14 +45,21 @@ export type ConsolidatedPublishedPlatform = {
   metrics: ConsolidatedPublishedMetric[];
 };
 
-export type ConsolidatedPublishedLeadSource = {
+export type ConsolidatedPublishedLeadSourceV1 = {
   key: string;
   name: string;
   slug: string;
   sortOrder: number;
   currentValue: number | null;
   previousValue: number | null;
+  valueType?: MetricValueType;
+  performanceDirection?: PerformanceDirection;
+  comparisonMode?: ComparisonMode;
+  decimalPlaces?: number;
 };
+
+/** Kept as the legacy flat shape for callers that predate grouped lead sources. */
+export type ConsolidatedPublishedLeadSource = ConsolidatedPublishedLeadSourceV1;
 
 export type ConsolidatedPublishedReportV1 = {
   periodStart: string;
@@ -60,7 +67,7 @@ export type ConsolidatedPublishedReportV1 = {
   previousReportExists: boolean;
   client: ConsolidatedPublishedClientSnapshot;
   platforms: ConsolidatedPublishedPlatform[];
-  leadSources: ConsolidatedPublishedLeadSource[];
+  leadSources: ConsolidatedPublishedLeadSourceV1[];
 };
 
 export type ConsolidatedPublishedLeadSourceV2 = {
@@ -77,7 +84,7 @@ export type ConsolidatedPublishedReportV2 = {
   previousReportExists: boolean;
   client: ConsolidatedPublishedClientSnapshot;
   platforms: ConsolidatedPublishedPlatform[];
-  leadSources: (ConsolidatedPublishedLeadSource & { metrics?: ConsolidatedPublishedMetric[] })[];
+  leadSources: ConsolidatedPublishedLeadSourceV2[];
 };
 
 export type ConsolidatedPublishedPayloadV1 = {

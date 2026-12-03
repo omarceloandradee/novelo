@@ -45,6 +45,14 @@ const publicData = readFileSync(
   new URL("../data/public-consolidated-reports.ts", import.meta.url),
   "utf8",
 );
+const publicPayloadResolver = readFileSync(
+  new URL("./public-payload.ts", import.meta.url),
+  "utf8",
+);
+const publicClient = readFileSync(
+  new URL("../supabase/public.ts", import.meta.url),
+  "utf8",
+);
 const controls = readFileSync(
   new URL("../../components/reports/consolidated-publication-controls.tsx", import.meta.url),
   "utf8",
@@ -124,8 +132,13 @@ test("rota pública usa somente a RPC pública, parser e proteção contra cache
   assert.doesNotMatch(publicRoute, /report_public_links|consolidated_reports|report_platforms/);
 
   assert.match(publicData, /get_public_consolidated_report_payload/);
-  assert.match(publicData, /parseConsolidatedPublishedPayload/);
+  assert.match(publicData, /loadPublicConsolidatedPublishedPayload/);
   assert.doesNotMatch(publicData, /\.from\(/);
+  assert.doesNotMatch(publicData, /auth\.getUser|auth\.getSession/);
+  assert.match(publicPayloadResolver, /parseConsolidatedPublishedPayload/);
+  assert.match(publicPayloadResolver, /PUBLIC_REPORT_TOKEN_PATTERN/);
+  assert.match(publicClient, /supabasePublishableKey/);
+  assert.match(publicClient, /persistSession: false/);
 });
 
 test("impressão consolidada usa o snapshot público e inicia cada mês em nova página", () => {

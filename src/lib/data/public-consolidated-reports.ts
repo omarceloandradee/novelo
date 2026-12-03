@@ -1,8 +1,7 @@
 import "server-only";
 
-import { PUBLIC_REPORT_TOKEN_PATTERN } from "@/lib/reports/public-link";
+import { loadPublicConsolidatedPublishedPayload } from "@/lib/consolidated-reports/public-payload";
 import { createPublicClient } from "@/lib/supabase/public";
-import { parseConsolidatedPublishedPayload } from "@/lib/validations/consolidated-published-payload";
 import type { ConsolidatedPublishedPayload } from "@/types/consolidated-report";
 
 /**
@@ -12,15 +11,13 @@ import type { ConsolidatedPublishedPayload } from "@/types/consolidated-report";
 export async function getPublicConsolidatedPublishedPayload(
   token: string,
 ): Promise<ConsolidatedPublishedPayload | null> {
-  if (!PUBLIC_REPORT_TOKEN_PATTERN.test(token)) return null;
+  return loadPublicConsolidatedPublishedPayload(token, async (publicToken) => {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase.rpc(
+      "get_public_consolidated_report_payload",
+      { p_token: publicToken },
+    );
 
-  const supabase = createPublicClient();
-  const { data, error } = await supabase.rpc(
-    "get_public_consolidated_report_payload",
-    { p_token: token },
-  );
-
-  if (error || !data) return null;
-
-  return parseConsolidatedPublishedPayload(data);
+    return { data, error };
+  });
 }
