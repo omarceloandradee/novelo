@@ -41,14 +41,14 @@ use-as apenas em ambiente local e configure a Secret Key de teste também no Sup
 
 ## Requisitos
 
-- Node.js 20.9 ou superior
-- npm
+- Node.js 22 LTS (ambiente validado com `22.23.5`)
+- npm (ambiente validado com `10.9.9`)
 - Um projeto Supabase para autenticação e persistência
 
 ## Instalação e execução
 
 ```bash
-npm install
+npm ci
 ```
 
 Crie o arquivo local de ambiente a partir do exemplo:
@@ -209,6 +209,7 @@ arquivos órfãos que permaneçam no bucket.
 npm run dev
 npm test
 npm run lint
+npm run typecheck
 npm run build
 npm run start
 ```
