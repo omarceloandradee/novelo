@@ -9,6 +9,7 @@ type QueryResult = {
 };
 
 function createSupabaseMock(results: {
+  clients?: QueryResult;
   reports?: QueryResult;
   consolidatedReports?: QueryResult;
 }) {
@@ -16,9 +17,11 @@ function createSupabaseMock(results: {
   const removedPaths: string[][] = [];
 
   const queryFor = (table: string): QueryResult =>
-    table === "reports"
-      ? (results.reports ?? { count: 0, error: null })
-      : (results.consolidatedReports ?? { count: 0, error: null });
+    (table === "clients"
+      ? results.clients
+      : table === "reports"
+        ? results.reports
+        : results.consolidatedReports) ?? { count: 0, error: null };
 
   const supabase = {
     from(table: string) {
@@ -63,6 +66,11 @@ test("remove logo somente quando nenhum snapshot mensal ou consolidado a referen
   assert.deepEqual(removedPaths, [["client-1/logo-antiga.webp"]]);
   assert.deepEqual(queries, [
     {
+      table: "clients",
+      column: "logo_url",
+      value: "client-1/logo-antiga.webp",
+    },
+    {
       table: "reports",
       column: "client_logo_url_snapshot",
       value: "client-1/logo-antiga.webp",
@@ -88,6 +96,20 @@ test("preserva logo referenciada por snapshot mensal", async () => {
     },
   );
 
+  assert.equal(removed, false);
+  assert.equal(queries.length, 2);
+  assert.deepEqual(removedPaths, []);
+});
+
+test("preserva a logo atual mesmo sem snapshots", async () => {
+  const { supabase, queries, removedPaths } = createSupabaseMock({
+    clients: { count: 1, error: null },
+  });
+  const removed = await removeClientLogoIfNoSnapshotReferences(
+    supabase as never,
+    "client-1/logo-atual.webp",
+    async (path) => { removedPaths.push([path]); },
+  );
   assert.equal(removed, false);
   assert.equal(queries.length, 1);
   assert.deepEqual(removedPaths, []);

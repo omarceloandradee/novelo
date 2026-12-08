@@ -874,6 +874,25 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      save_client_details: {
+        Args: {
+          p_client_id: string;
+          p_create: boolean;
+          p_name: string;
+          p_slug_base: string;
+          p_website: string | null;
+          p_primary_color: string | null;
+          p_is_active: boolean;
+          p_platform_ids: string[];
+          p_new_logo_path: string | null;
+          p_remove_logo: boolean;
+        };
+        Returns: string | null;
+      };
+      create_client_lead_source: {
+        Args: { p_client_id: string; p_name: string; p_slug_base: string };
+        Returns: string;
+      };
       create_monthly_report: {
         Args: { p_client_id: string; p_period_start: string };
         Returns: string;

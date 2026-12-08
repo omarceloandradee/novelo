@@ -92,7 +92,7 @@ export async function uploadClientLogo(
   return path;
 }
 
-export async function removeClientLogo(
+async function removeClientLogo(
   supabase: SupabaseClient<Database>,
   path: string | null,
 ) {
@@ -110,32 +110,4 @@ export async function removeClientLogoIfUnreferenced(
   return removeClientLogoIfNoSnapshotReferences(supabase, path, (logoPath) =>
     removeClientLogo(supabase, logoPath),
   );
-}
-
-export async function removeAllClientLogos(
-  supabase: SupabaseClient<Database>,
-  clientId: string,
-) {
-  const paths: string[] = [];
-  let offset = 0;
-
-  while (true) {
-    const { data, error } = await supabase.storage
-      .from(CLIENT_LOGOS_BUCKET)
-      .list(clientId, { limit: 100, offset });
-
-    if (error) throw new Error(error.message);
-    if (!data?.length) break;
-
-    paths.push(...data.map((item) => `${clientId}/${item.name}`));
-    if (data.length < 100) break;
-    offset += 100;
-  }
-
-  if (paths.length) {
-    const { error } = await supabase.storage
-      .from(CLIENT_LOGOS_BUCKET)
-      .remove(paths);
-    if (error) throw new Error(error.message);
-  }
 }
