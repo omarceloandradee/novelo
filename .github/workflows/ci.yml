@@ -1,0 +1,68 @@
+name: Novelo CI
+
+on:
+  pull_request:
+    branches: [main, fix/dependency-security-hotfix, fix/security-and-dependency-hardening]
+  push:
+    branches: [main, fix/dependency-security-hotfix, fix/security-and-dependency-hardening]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novelo-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: novelo-ci-build-only
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: novelo-ci-build-only
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        id: install
+        run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Audit full dependency tree
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm audit
+      - name: Audit production dependencies
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm audit --omit=dev
+
+  supabase:
+    name: Supabase integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - name: Clean schema and application smoke test
+        run: bash scripts/ci/supabase.sh clean
+      - name: Upgrade from 18 migrations and verify the rollback application
+        if: ${{ hashFiles('supabase/tests/phase04_integrity.sql') != '' }}
+        run: bash scripts/ci/supabase.sh upgrade

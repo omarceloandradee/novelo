@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+mode=${1:?Pass clean or upgrade}
+case "$mode" in clean|upgrade) ;; *) exit 2 ;; esac
+if [[ $(uname -s) != Linux ]]; then
+  echo 'This test requires a Linux runner with a local Docker engine.' >&2
+  exit 2
+fi
+
+repo=$(git rev-parse --show-toplevel)
+cd "$repo"
+baseline=d36eba8aa613502e2ff813bf556387497a275b70
+structural=false
+if [[ -f supabase/tests/phase04_integrity.sql ]]; then structural=true; fi
+if [[ "$mode" == upgrade && "$structural" != true ]]; then
+  echo 'The upgrade scenario requires the structural branch.' >&2
+  exit 2
+fi
+
+docker_host=${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}
+if [[ -n "${DOCKER_CONTEXT:-}" ]]; then
+  docker_host=$(docker context inspect --format '{{.Endpoints.docker.Host}}' "$DOCKER_CONTEXT")
+fi
+if [[ "$docker_host" != unix://* ]]; then
+  echo 'Use a local Docker Unix socket for the disposable stack.' >&2
+  exit 2
+fi
+docker info --format '{{.OSType}}' | grep -qx linux
+sandbox=$(mktemp -d "${RUNNER_TEMP:-/tmp}/novelo-ci.XXXXXXXX")
+project_id="novelo-ci-$(basename "$sandbox" | cut -d . -f 2 | tr '[:upper:]' '[:lower:]')"
+container="supabase_db_$project_id"
+cli=(npx --yes supabase@2.113.0 --workdir "$sandbox")
+
+cleanup() {
+  local code=$?
+  trap - EXIT
+  if ! "${cli[@]}" stop --project-id "$project_id" --no-backup >/dev/null 2>&1; then
+    echo 'Supabase CLI could not clean up the disposable project.' >&2
+    if [[ "$code" == 0 ]]; then code=1; fi
+  fi
+  rm -rf -- "$sandbox"
+  exit "$code"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+mkdir -p "$sandbox/supabase"
+# Copy only tracked configuration and migrations. The historical seed path had no file.
+sed -e "s/^project_id = .*/project_id = \"$project_id\"/" \
+    -e '/^\[db\.seed\]/,/^\[/{s/^enabled = true/enabled = false/;s/^sql_paths = .*/sql_paths = []/;}' \
+    supabase/config.toml > "$sandbox/supabase/config.toml"
+if [[ "$mode" == upgrade ]]; then
+  git archive "$baseline" supabase/migrations | tar -xf - -C "$sandbox"
+else
+  cp -R supabase/migrations "$sandbox/supabase/"
+fi
+
+# Status contains keys for this disposable instance. Never print or upload the file.
+if ! "${cli[@]}" start > "$sandbox/start.log" 2>&1; then
+  echo 'The disposable Supabase stack did not start. Check Docker and the local stack ports.' >&2
+  exit 1
+fi
+psql_local() {
+  docker exec -i "$container" psql -X -qAt -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"
+}
+migration_count() {
+  psql_local -c 'select count(*) from supabase_migrations.schema_migrations'
+}
+test "$(psql_local -c 'show server_version_num')" -ge 170000
+test "$(psql_local -c 'show server_version_num')" -lt 180000
+
+application=$repo
+if [[ "$mode" == upgrade ]]; then
+  test "$(migration_count)" -eq 18
+  psql_local < supabase/tests/fixtures/phase04-upgrade.sql
+  cp supabase/migrations/*.sql "$sandbox/supabase/migrations/"
+  "${cli[@]}" migration up --local
+  application="$sandbox/rollback-app"
+  mkdir -p "$application"
+  git archive "$baseline" | tar -xf - -C "$application"
+  npm ci --prefix "$application" --no-audit --no-fund
+fi
+
+if [[ "$structural" == true ]]; then
+  test "$(migration_count)" -eq 20
+  psql_local -c "set phase04.storage_metadata_fixture = 'off'" -f - < supabase/tests/phase04_integrity.sql >/dev/null
+  echo 'Phase 04 PostgreSQL assertions passed.'
+else
+  test "$(migration_count)" -eq 18
+fi
+
+"${cli[@]}" status -o json > "$sandbox/status.json"
+node scripts/ci/supabase-integration.mjs "$sandbox/status.json" "$container" "$structural" "$mode" "$application"

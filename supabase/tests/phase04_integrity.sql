@@ -25,10 +25,15 @@ select pg_temp.verify(not has_table_privilege('authenticated', 'public.consolida
 select pg_temp.verify(not has_function_privilege('anon', 'public.publish_report(uuid,text)', 'EXECUTE'), 'anon cannot publish');
 select pg_temp.verify(not has_function_privilege('authenticated', 'private.get_public_report_payload(text)', 'EXECUTE'), 'unguarded payload function is restricted');
 
-insert into storage.objects (bucket_id, name) values
+-- The full-stack test uses the Storage API. Keep these rows for the
+-- portable PostgreSQL test, where there is no object service.
+insert into storage.objects (bucket_id, name)
+select bucket_id, name from (values
   ('client-logos', '50000000-0000-4000-8000-000000000001/logo-current.png'),
   ('client-logos', '50000000-0000-4000-8000-000000000001/logo-replacement.png'),
-  ('client-logos', '50000000-0000-4000-8000-000000000001/logo-unused.png');
+  ('client-logos', '50000000-0000-4000-8000-000000000001/logo-unused.png')
+) as fixture(bucket_id, name)
+where current_setting('phase04.storage_metadata_fixture', true) is distinct from 'off';
 
 create function pg_temp.reject_platform_fixture() returns trigger language plpgsql as $$
 begin
@@ -57,11 +62,13 @@ select set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000001
 do $$
 declare
   v_client_id constant uuid := '50000000-0000-4000-8000-000000000001';
+  storage_fixture constant boolean := current_setting('phase04.storage_metadata_fixture', true) is distinct from 'off';
+  current_logo constant text := case when storage_fixture then v_client_id || '/logo-current.png' end;
   platform_id uuid := (select id from public.platforms where is_active order by id limit 1);
   lead_id uuid;
 begin
   perform public.save_client_details(v_client_id, true, 'Cliente sintético', 'cliente-sintetico', null, null, true,
-    array[platform_id, platform_id], v_client_id || '/logo-current.png', false);
+    array[platform_id, platform_id], current_logo, false);
   perform pg_temp.verify((select count(*) = 1 from public.client_platforms where client_platforms.client_id = v_client_id), 'save deduplicates platforms');
   begin
     perform public.save_client_details('50000000-0000-4000-8000-000000000003', true, 'Rollback', 'rollback', null, null, true,
@@ -76,7 +83,10 @@ begin
     raise exception 'invalid platform set should have failed';
   exception when invalid_parameter_value then null;
   end;
-  perform pg_temp.verify(exists (select 1 from public.clients where id = v_client_id and logo_url = v_client_id || '/logo-current.png'), 'failed edit leaves logo intact');
+  perform pg_temp.verify(exists (
+    select 1 from public.clients where id = v_client_id and name = 'Cliente sintético'
+      and logo_url is not distinct from current_logo
+  ), 'failed edit leaves identity intact');
   lead_id := public.create_client_lead_source(v_client_id, 'Origem sintética', 'origem-sintetica');
   perform pg_temp.verify(exists (select 1 from public.client_lead_source_metrics where client_lead_source_id = lead_id and slug = 'leads'), 'new source includes default metric');
   begin
@@ -89,6 +99,7 @@ begin
   perform set_config('phase04.prior_month', public.create_monthly_report(v_client_id, '2025-09-01')::text, true);
   perform set_config('phase04.first_month', public.create_monthly_report(v_client_id, '2025-10-01')::text, true);
   perform set_config('phase04.second_month', public.create_monthly_report(v_client_id, '2025-11-01')::text, true);
+  if not storage_fixture then return; end if;
   perform pg_temp.verify(public.save_client_details(v_client_id, false, 'Cliente sintético', 'cliente-sintetico', null, null, true,
     array[platform_id], v_client_id || '/logo-replacement.png', false) = v_client_id || '/logo-current.png', 'previous path returned by committed write');
   begin
