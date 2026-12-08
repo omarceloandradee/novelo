@@ -63,7 +63,8 @@ export default async function ReportPreviewPage({
         <PublicationControls
           reportId={dashboardData.report.id}
           initialStatus={dashboardData.report.status}
-          initialToken={publicLink?.is_active ? publicLink.token : null}
+          initialToken={publicLink?.is_active && !publicLink.revoked_at ? publicLink.token : null}
+          expiresAt={publicLink?.expires_at ?? null}
           initialAllowUnpublishedPreviousComparison={allowUnpublishedPreviousComparison}
         />
       </div>

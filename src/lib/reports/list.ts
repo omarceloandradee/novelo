@@ -1,4 +1,5 @@
 import type { Report, ReportListItem, ReportPublicLink } from "@/types/report";
+import { isPublicReportAvailable } from "./public-link";
 
 type ReportListQueryRow = Pick<
   Report,
@@ -16,7 +17,7 @@ type ReportListQueryRow = Pick<
       }[]
     | null;
   report_lead_sources: { value: number | null }[] | null;
-  report_public_links: Pick<ReportPublicLink, "token" | "is_active"> | null;
+  report_public_links: Pick<ReportPublicLink, "token" | "is_active" | "expires_at" | "revoked_at"> | null;
 };
 
 export function mapReportListItems(
@@ -28,6 +29,7 @@ export function mapReportListItems(
       (platform) => platform.report_metrics ?? [],
     );
     const leadSources = report.report_lead_sources ?? [];
+    const link = report.report_public_links;
 
     return {
       id: report.id,
@@ -45,8 +47,13 @@ export function mapReportListItems(
       leadSourceFilled: leadSources.filter((source) => source.value !== null)
         .length,
       publicToken:
-        report.status === "published" && report.report_public_links?.is_active
-          ? report.report_public_links.token
+        link && isPublicReportAvailable({
+          status: report.status,
+          isActive: link.is_active,
+          expiresAt: link.expires_at,
+          revokedAt: link.revoked_at,
+        })
+          ? link.token
           : null,
     };
   });

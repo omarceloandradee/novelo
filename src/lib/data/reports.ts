@@ -24,7 +24,7 @@ export async function getReports(
   let query = supabase
     .from("reports")
     .select(
-      "id, client_id, client_name_snapshot, client_logo_url_snapshot, period_start, status, created_at, report_platforms(report_metrics(value)), report_lead_sources(value), report_public_links(token, is_active)",
+      "id, client_id, client_name_snapshot, client_logo_url_snapshot, period_start, status, created_at, report_platforms(report_metrics(value)), report_lead_sources(value), report_public_links(token, is_active, expires_at, revoked_at)",
     )
     .order("period_start", { ascending: false })
     .order("created_at", { ascending: false });

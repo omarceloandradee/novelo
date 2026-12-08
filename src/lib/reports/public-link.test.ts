@@ -122,6 +122,15 @@ describe("isPublicReportAvailable", () => {
       false,
     );
   });
+
+  it("rejeita estado ativo com marca de revogação", () => {
+    assert.equal(isPublicReportAvailable({
+      status: "published",
+      isActive: true,
+      expiresAt: null,
+      revokedAt: now.toISOString(),
+    }, now), false);
+  });
 });
 
 describe("parsePublicReportPayload", () => {

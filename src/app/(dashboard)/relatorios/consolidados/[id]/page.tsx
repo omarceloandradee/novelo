@@ -38,9 +38,7 @@ export default async function ConsolidatedReportDetailPage({
     consolidated.status === "draft"
       ? getAvailablePublishedReports(consolidated.client_id)
       : Promise.resolve([]),
-    consolidated.status === "published"
-      ? getConsolidatedReportPublicLink(consolidated.id)
-      : Promise.resolve(null),
+    getConsolidatedReportPublicLink(consolidated.id),
   ]);
   const unavailablePeriods = consolidated.periods.filter(
     (period) => period.status !== "published",
@@ -96,6 +94,7 @@ export default async function ConsolidatedReportDetailPage({
             consolidatedReportId={consolidated.id}
             initialStatus={consolidated.status}
             initialToken={null}
+            expiresAt={publicLink?.expires_at ?? null}
             canPublish={
               consolidated.periods.length >= 2 && unavailablePeriods.length === 0
             }
@@ -126,7 +125,8 @@ export default async function ConsolidatedReportDetailPage({
           <ConsolidatedPublicationControls
             consolidatedReportId={consolidated.id}
             initialStatus={consolidated.status}
-            initialToken={publicLink?.token ?? null}
+            initialToken={publicLink?.is_active && !publicLink.revoked_at ? publicLink.token : null}
+            expiresAt={publicLink?.expires_at ?? null}
           />
           <AppSurface>
           <div className="space-y-5 p-6 sm:p-8">

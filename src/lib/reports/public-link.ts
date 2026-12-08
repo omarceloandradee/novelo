@@ -21,10 +21,11 @@ export function isPublicReportAvailable(
     status: "draft" | "complete" | "published";
     isActive: boolean;
     expiresAt: string | null;
+    revokedAt?: string | null;
   },
   now = new Date(),
 ) {
-  if (values.status !== "published" || !values.isActive) return false;
+  if (values.status !== "published" || !values.isActive || values.revokedAt != null) return false;
   if (!values.expiresAt) return true;
 
   const expiresAt = new Date(values.expiresAt);

@@ -33,7 +33,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getPublicConsolidatedReportPath } from "@/lib/reports/public-link";
+import { getPublicConsolidatedReportPath, isPublicReportAvailable } from "@/lib/reports/public-link";
 import type { ConsolidatedReportStatus } from "@/types/database";
 
 const subscribeToOrigin = () => () => undefined;
@@ -60,11 +60,13 @@ export function ConsolidatedPublicationControls({
   consolidatedReportId,
   initialStatus,
   initialToken,
+  expiresAt,
   canPublish = true,
 }: {
   consolidatedReportId: string;
   initialStatus: ConsolidatedReportStatus;
   initialToken: string | null;
+  expiresAt: string | null;
   canPublish?: boolean;
 }) {
   const router = useRouter();
@@ -81,7 +83,9 @@ export function ConsolidatedPublicationControls({
   } | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const path = token ? getPublicConsolidatedReportPath(token) : null;
+  const path = token && isPublicReportAvailable({ status, isActive: true, expiresAt })
+    ? getPublicConsolidatedReportPath(token)
+    : null;
   const publicUrl = path ? `${origin}${path}` : "";
 
   function showFeedback(type: "success" | "error", text: string) {
@@ -181,6 +185,7 @@ export function ConsolidatedPublicationControls({
                 <AlertDialogTitle>Publicar relatório consolidado?</AlertDialogTitle>
                 <AlertDialogDescription>
                   Será criado um snapshot congelado. Alterações posteriores nos relatórios mensais não mudarão esta publicação; para editar a composição, será necessário despublicar.
+                  O link também exibirá valores de períodos concluídos ainda não publicados quando essa comparação estiver habilitada nos relatórios selecionados.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -197,32 +202,38 @@ export function ConsolidatedPublicationControls({
           </p>
         ) : null}
 
-        {status === "published" && path ? (
+        {status === "published" ? (
           <div className="space-y-4 rounded-xl bg-surface-soft p-4 sm:p-5">
-            <label htmlFor="public-consolidated-report-url" className="text-sm font-medium">
-              Link público
-            </label>
-            <div className="flex flex-col gap-2 lg:flex-row">
-              <Input
-                id="public-consolidated-report-url"
-                value={publicUrl || path}
-                readOnly
-                className="font-mono text-xs"
-                onFocus={(event) => event.currentTarget.select()}
-              />
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={copyLink} disabled={isPending}>
-                  <Copy aria-hidden="true" />
-                  Copiar link
-                </Button>
-                <Button variant="outline" asChild>
-                  <Link href={path} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink aria-hidden="true" />
-                    Abrir link
-                  </Link>
-                </Button>
-              </div>
-            </div>
+            {path ? (
+              <>
+                <label htmlFor="public-consolidated-report-url" className="text-sm font-medium">
+                  Link público
+                </label>
+                <div className="flex flex-col gap-2 lg:flex-row">
+                  <Input
+                    id="public-consolidated-report-url"
+                    value={publicUrl || path}
+                    readOnly
+                    className="font-mono text-xs"
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" onClick={copyLink} disabled={isPending}>
+                      <Copy aria-hidden="true" />
+                      Copiar link
+                    </Button>
+                    <Button variant="outline" asChild>
+                      <Link href={path} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink aria-hidden="true" />
+                        Abrir link
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">O link público está indisponível.</p>
+            )}
 
             <div className="flex flex-wrap gap-2 pt-1">
               <AlertDialog>
@@ -236,7 +247,7 @@ export function ConsolidatedPublicationControls({
                   <AlertDialogHeader>
                     <AlertDialogTitle>Gerar um novo link?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      O link atual deixará de funcionar imediatamente. O snapshot publicado continuará exatamente o mesmo.
+                      O link atual deixará de funcionar imediatamente. Caso exista, a data de expiração será mantida. O snapshot publicado continuará exatamente o mesmo.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

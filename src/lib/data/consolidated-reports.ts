@@ -141,11 +141,11 @@ export async function getConsolidatedReport(
 
 export async function getConsolidatedReportPublicLink(
   consolidatedReportId: string,
-): Promise<Pick<ConsolidatedReportPublicLink, "token"> | null> {
+): Promise<Pick<ConsolidatedReportPublicLink, "token" | "is_active" | "revoked_at" | "expires_at"> | null> {
   const supabase = await requireAuthenticatedClient();
   const { data, error } = await supabase
     .from("consolidated_report_public_links")
-    .select("token")
+    .select("token, is_active, revoked_at, expires_at")
     .eq("consolidated_report_id", consolidatedReportId)
     .maybeSingle();
 
