@@ -143,22 +143,22 @@ posteriores no cadastro do cliente não mudam a apresentação histórica.
 ## Publicação e link público
 
 Somente relatórios com status `complete` podem ser publicados. A publicação muda o
-status para `published` e cria — ou reativa — um único link no formato:
+status para `published` e emite um novo token para o link no formato:
 
 ```text
 /r/<token-aleatório>
 ```
 
-O token possui 32 bytes gerados criptograficamente no servidor e codificados em
+O token possui 32 bytes gerados criptograficamente no PostgreSQL e codificados em
 base64url. Ele não contém ID do relatório, slug do cliente ou outra informação
 previsível. A rota pública não exige login, é marcada como `noindex, nofollow` e lê
 os dados por uma RPC `SECURITY DEFINER` restrita ao token. O papel `anon` não recebe
 `SELECT` direto em nenhuma tabela de relatórios ou links.
 
-Ao despublicar, o link é desativado e o relatório volta para `complete`. Uma nova
-publicação reativa o mesmo token. A ação **Gerar novo link** substitui o token e
-invalida a URL anterior imediatamente. Excluir o relatório remove o link por
-`ON DELETE CASCADE`.
+Ao despublicar, o link é revogado e o relatório volta para `complete`. Republicar
+ou usar **Gerar novo link** emite um novo token. Tokens anteriores permanecem
+indisponíveis. Se houver uma data de expiração configurada, ela é preservada.
+Excluir o relatório remove o link por `ON DELETE CASCADE`.
 
 As URLs completas são montadas no navegador com o domínio atual, sem `localhost` ou
 domínio de produção hardcoded. Para um deploy futuro, basta aplicar as migrations e
@@ -188,7 +188,7 @@ canvas, geração server-side ou armazenamento de PDFs nesta versão.
 11. Despublique o relatório.
 12. Confirme que o link fica indisponível.
 13. Publique novamente.
-14. Confirme que o token armazenado é reativado e volta a funcionar.
+14. Confirme que o novo token funciona e que o anterior permanece revogado.
 15. Exporte o relatório para PDF usando a impressão do navegador.
 16. Confira logo, gráficos, cores e quebras no PDF em Chrome ou Edge.
 
@@ -199,9 +199,12 @@ guarda somente o caminho do objeto, organizado como `<client-id>/logo-<uuid>.<ex
 não base64. O app aceita PNG, JPG/JPEG e WEBP de até 5 MB, com validação de MIME,
 extensão e assinatura no servidor. SVG não é aceito em novos uploads; arquivos legados
 não são removidos automaticamente.
-Cada upload cria um arquivo novo. Uma logo anterior só é removida quando não está
-referenciada por nenhum snapshot de relatório; uma rotina futura poderá limpar
-arquivos órfãos que permaneçam no bucket.
+Cada upload cria um arquivo novo. Uma logo anterior só pode ser removida após a
+gravação da nova referência e quando nenhum cliente ou snapshot depende dela.
+Falhas após o upload podem deixar um arquivo órfão para limpeza posterior.
+
+Veja [homologação de segurança e integridade](docs/homologacao-seguranca.md) para
+validar as migrations em um ambiente descartável.
 
 ## Scripts
 
