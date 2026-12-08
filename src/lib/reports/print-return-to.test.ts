@@ -41,3 +41,28 @@ test("getSafeInternalReturnPath rejeita o payload codificado de returnTo", () =>
   assert.equal(returnTo, "/\\\\evil.example");
   assert.equal(getSafeInternalReturnPath(returnTo ?? undefined, origin), null);
 });
+
+test("normaliza caminhos permitidos e preserva a codificação da query interna", () => {
+  assert.equal(
+    getSafeInternalReturnPath("/relatorios/../c/token_1?filtro=a%26b#painel", origin),
+    "/c/token_1?filtro=a%26b#painel",
+  );
+  assert.equal(
+    getSafeInternalReturnPath("/relatorios/consolidados/abc-123/visualizar", origin),
+    "/relatorios/consolidados/abc-123/visualizar",
+  );
+});
+
+test("restringe o retorno a rotas internas de visualização permitidas", () => {
+  for (const value of [
+    "/login",
+    "/r/token/imprimir",
+    "/relatorios/%2fabc",
+    "/relatorios/%252fabc",
+    "//novelo.example/relatorios",
+    "/.//dashboard",
+    "https://novelo.example/dashboard",
+  ]) {
+    assert.equal(getSafeInternalReturnPath(value, origin), null, value);
+  }
+});
