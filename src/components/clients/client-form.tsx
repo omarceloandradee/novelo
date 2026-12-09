@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ImagePlus, LoaderCircle, Save, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
 import {
@@ -34,6 +34,11 @@ const categoryLabels: Record<string, string> = {
   local_business: "Negócio local",
 };
 
+// The server and the hydration render must agree that the form is not ready.
+const subscribeToHydration = () => () => {};
+const getHydratedSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 type ClientFormProps = {
   client?: Client;
   platforms: Platform[];
@@ -53,6 +58,11 @@ export function ClientForm({
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState(initialLogoUrl);
   const [removeLogo, setRemoveLogo] = useState(false);
+  const isHydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getHydratedSnapshot,
+    getServerSnapshot,
+  );
   const isEditing = Boolean(client);
 
   const {
@@ -141,7 +151,13 @@ export function ClientForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+      {!isHydrated && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Preparando formulário do cliente...
+        </p>
+      )}
+      <fieldset disabled={!isHydrated} aria-busy={!isHydrated} className="space-y-6">
       {errors.root?.message && (
         <Alert variant="destructive">
           <AlertDescription>{errors.root.message}</AlertDescription>
@@ -389,6 +405,7 @@ export function ClientForm({
               : "Criar cliente"}
         </Button>
       </div>
+      </fieldset>
     </form>
   );
 }
