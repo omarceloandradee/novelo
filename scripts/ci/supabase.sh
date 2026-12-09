@@ -51,6 +51,7 @@ mkdir -p "$sandbox/supabase"
 # Copy only tracked configuration and migrations. The historical seed path had no file.
 sed -e "s/^project_id = .*/project_id = \"$project_id\"/" \
     -e '/^\[db\.seed\]/,/^\[/{s/^enabled = true/enabled = false/;s/^sql_paths = .*/sql_paths = []/;}' \
+    -e '/^\[auth\.email\]/,/^\[/{s/^enable_signup = false/enable_signup = true/;}' \
     supabase/config.toml > "$sandbox/supabase/config.toml"
 if [[ "$mode" == upgrade ]]; then
   git archive "$baseline" supabase/migrations | tar -xf - -C "$sandbox"
