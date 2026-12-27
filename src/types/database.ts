@@ -590,6 +590,7 @@ export type Database = {
         Row: {
           id: string;
           report_id: string;
+          client_id: string;
           client_platform_id: string | null;
           platform_id: string | null;
           platform_name: string;
@@ -601,6 +602,7 @@ export type Database = {
         Insert: {
           id?: string;
           report_id: string;
+          client_id?: string;
           client_platform_id?: string | null;
           platform_id?: string | null;
           platform_name: string;
@@ -612,6 +614,7 @@ export type Database = {
         Update: {
           id?: string;
           report_id?: string;
+          client_id?: string;
           client_platform_id?: string | null;
           platform_id?: string | null;
           platform_name?: string;
@@ -622,18 +625,18 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "report_platforms_report_id_fkey";
-            columns: ["report_id"];
+            foreignKeyName: "report_platforms_report_client_fkey";
+            columns: ["report_id", "client_id"];
             isOneToOne: false;
             referencedRelation: "reports";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "client_id"];
           },
           {
-            foreignKeyName: "report_platforms_client_platform_id_fkey";
-            columns: ["client_platform_id"];
+            foreignKeyName: "report_platforms_client_platform_owner_fkey";
+            columns: ["client_platform_id", "client_id"];
             isOneToOne: false;
             referencedRelation: "client_platforms";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "client_id"];
           },
           {
             foreignKeyName: "report_platforms_platform_id_fkey";
@@ -648,6 +651,8 @@ export type Database = {
         Row: {
           id: string;
           report_platform_id: string;
+          client_id: string;
+          client_platform_id: string | null;
           client_metric_id: string | null;
           name: string;
           slug: string;
@@ -663,6 +668,8 @@ export type Database = {
         Insert: {
           id?: string;
           report_platform_id: string;
+          client_id?: string;
+          client_platform_id?: string | null;
           client_metric_id?: string | null;
           name: string;
           slug: string;
@@ -678,6 +685,8 @@ export type Database = {
         Update: {
           id?: string;
           report_platform_id?: string;
+          client_id?: string;
+          client_platform_id?: string | null;
           client_metric_id?: string | null;
           name?: string;
           slug?: string;
@@ -692,18 +701,25 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "report_metrics_report_platform_id_fkey";
-            columns: ["report_platform_id"];
+            foreignKeyName: "report_metrics_parent_platform_fkey";
+            columns: ["report_platform_id", "client_id"];
             isOneToOne: false;
             referencedRelation: "report_platforms";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "client_id"];
           },
           {
-            foreignKeyName: "report_metrics_client_metric_id_fkey";
-            columns: ["client_metric_id"];
+            foreignKeyName: "report_metrics_parent_platform_snapshot_fkey";
+            columns: ["report_platform_id", "client_platform_id"];
+            isOneToOne: false;
+            referencedRelation: "report_platforms";
+            referencedColumns: ["id", "client_platform_id"];
+          },
+          {
+            foreignKeyName: "report_metrics_client_metric_platform_fkey";
+            columns: ["client_metric_id", "client_platform_id"];
             isOneToOne: false;
             referencedRelation: "client_metrics";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "client_platform_id"];
           },
         ];
       };
@@ -711,6 +727,7 @@ export type Database = {
         Row: {
           id: string;
           report_id: string;
+          client_id: string;
           client_lead_source_id: string | null;
           name: string;
           slug: string;
@@ -725,6 +742,7 @@ export type Database = {
         Insert: {
           id?: string;
           report_id: string;
+          client_id?: string;
           client_lead_source_id?: string | null;
           name: string;
           slug: string;
@@ -739,6 +757,7 @@ export type Database = {
         Update: {
           id?: string;
           report_id?: string;
+          client_id?: string;
           client_lead_source_id?: string | null;
           name?: string;
           slug?: string;
@@ -752,18 +771,18 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "report_lead_sources_report_id_fkey";
-            columns: ["report_id"];
+            foreignKeyName: "report_lead_sources_report_client_fkey";
+            columns: ["report_id", "client_id"];
             isOneToOne: false;
             referencedRelation: "reports";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "client_id"];
           },
           {
-            foreignKeyName: "report_lead_sources_client_lead_source_id_fkey";
-            columns: ["client_lead_source_id"];
+            foreignKeyName: "report_lead_sources_client_source_owner_fkey";
+            columns: ["client_lead_source_id", "client_id"];
             isOneToOne: false;
             referencedRelation: "client_lead_sources";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "client_id"];
           },
         ];
       };
@@ -771,6 +790,8 @@ export type Database = {
         Row: {
           id: string;
           report_lead_source_id: string;
+          client_id: string;
+          client_lead_source_id: string | null;
           client_lead_source_metric_id: string | null;
           name: string;
           slug: string;
@@ -786,6 +807,8 @@ export type Database = {
         Insert: {
           id?: string;
           report_lead_source_id: string;
+          client_id?: string;
+          client_lead_source_id?: string | null;
           client_lead_source_metric_id?: string | null;
           name: string;
           slug: string;
@@ -801,6 +824,8 @@ export type Database = {
         Update: {
           id?: string;
           report_lead_source_id?: string;
+          client_id?: string;
+          client_lead_source_id?: string | null;
           client_lead_source_metric_id?: string | null;
           name?: string;
           slug?: string;
@@ -815,18 +840,25 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "report_lead_source_metrics_report_lead_source_id_fkey";
-            columns: ["report_lead_source_id"];
+            foreignKeyName: "report_lead_source_metrics_parent_source_fkey";
+            columns: ["report_lead_source_id", "client_id"];
             isOneToOne: false;
             referencedRelation: "report_lead_sources";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "client_id"];
           },
           {
-            foreignKeyName: "report_lead_source_metrics_client_lead_source_metric_id_fkey";
-            columns: ["client_lead_source_metric_id"];
+            foreignKeyName: "report_lead_source_metrics_parent_source_snapshot_fkey";
+            columns: ["report_lead_source_id", "client_lead_source_id"];
+            isOneToOne: false;
+            referencedRelation: "report_lead_sources";
+            referencedColumns: ["id", "client_lead_source_id"];
+          },
+          {
+            foreignKeyName: "report_lead_source_metrics_client_metric_source_fkey";
+            columns: ["client_lead_source_metric_id", "client_lead_source_id"];
             isOneToOne: false;
             referencedRelation: "client_lead_source_metrics";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "client_lead_source_id"];
           },
         ];
       };
@@ -874,6 +906,38 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      check_report_deletion_eligibility: {
+        Args: { p_record_type: string; p_record_id: string };
+        Returns: string;
+      };
+      delete_report_if_eligible: {
+        Args: { p_record_type: string; p_record_id: string };
+        Returns: string;
+      };
+      check_client_deletion_eligibility: {
+        Args: { p_client_id: string };
+        Returns: string;
+      };
+      delete_client_if_eligible: {
+        Args: { p_client_id: string };
+        Returns: {
+          deletion_status: string;
+          cleanup_job_id: string | null;
+          object_path: string | null;
+        }[];
+      };
+      get_pending_client_logo_cleanup_jobs: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          job_id: string;
+          object_path: string;
+          attempts: number;
+        }[];
+      };
+      finish_client_logo_cleanup_job: {
+        Args: { p_job_id: string; p_failure_code?: string | null };
+        Returns: boolean;
+      };
       save_client_details: {
         Args: {
           p_client_id: string;

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { getActionError } from "@/lib/actions/result";
+import { resolveClientPrimaryColorForSave } from "@/lib/clients/client-primary-color";
 import {
   removeClientLogoIfUnreferenced,
   uploadClientLogo,
@@ -25,7 +26,6 @@ function readClientForm(formData: FormData) {
   return clientFormSchema.safeParse({
     name: formData.get("name"),
     website: formData.get("website") ?? "",
-    primaryColor: formData.get("primaryColor") ?? "",
     isActive: formData.get("isActive") === "true",
     platformIds: formData.getAll("platformIds"),
   });
@@ -77,13 +77,32 @@ async function saveClient(
       return { success: false, message: parsed.error.issues[0].message };
     }
 
+    const supabase = await requireAuthenticatedClient();
+    let storedPrimaryColor: string | null = null;
+    if (!create) {
+      const { data: existingClient, error: clientError } = await supabase
+        .from("clients")
+        .select("primary_color")
+        .eq("id", clientId)
+        .maybeSingle();
+
+      if (clientError) throw new Error(clientError.message);
+      if (!existingClient) {
+        return { success: false, message: "Cliente não encontrado." };
+      }
+      storedPrimaryColor = existingClient.primary_color;
+    }
+    const primaryColor = resolveClientPrimaryColorForSave(
+      create,
+      storedPrimaryColor,
+    );
+
     const logo = readLogo(formData);
     if (logo) {
       const logoError = await validateLogo(logo);
       if (logoError) return { success: false, message: logoError, field: "logo" };
     }
 
-    const supabase = await requireAuthenticatedClient();
     const logoPath = logo ? await uploadClientLogo(supabase, clientId, logo) : null;
     // The database may have committed before an HTTP failure reaches the caller.
     // Leave a staged upload in place for a separately verified cleanup.
@@ -93,7 +112,7 @@ async function saveClient(
       p_name: parsed.data.name,
       p_slug_base: createSlug(parsed.data.name),
       p_website: parsed.data.website,
-      p_primary_color: parsed.data.primaryColor,
+      p_primary_color: primaryColor,
       p_is_active: parsed.data.isActive,
       p_platform_ids: parsed.data.platformIds,
       p_new_logo_path: logoPath,
@@ -133,26 +152,155 @@ export async function updateClientAction(
   return saveClient(parsedId.data, formData, false);
 }
 
-export async function archiveClientAction(clientId: string): Promise<ActionResult> {
+export type ClientDeletionEligibilityResult =
+  | {
+      success: true;
+      status: "eligible" | "has_reports" | "not_found";
+    }
+  | { success: false; message: string };
+
+export type ClientDeletionActionResult =
+  | { outcome: "deleted"; cleanupPending: boolean }
+  | { outcome: "blocked" }
+  | { outcome: "error"; message: string };
+
+export type ClientLogoCleanupRetryResult =
+  | { success: true; cleaned: number; pending: number }
+  | { success: false; message: string };
+
+function clientDeletionErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  if (message === "UNAUTHENTICATED") {
+    return "Entre novamente para excluir clientes.";
+  }
+  if (message === "UNAUTHORIZED" || message.includes("not_authorized")) {
+    return "Somente administradores ativos podem excluir clientes.";
+  }
+  if (message.includes("client_logo_path_invalid")) {
+    return "O caminho do logotipo precisa ser revisado antes de excluir este cliente.";
+  }
+  return "Não foi possível concluir a exclusão do cliente. Tente novamente.";
+}
+
+export async function checkClientDeletionEligibilityAction(
+  clientId: string,
+): Promise<ClientDeletionEligibilityResult> {
+  const parsedId = uuidSchema.safeParse(clientId);
+  if (!parsedId.success) {
+    return { success: false, message: "Cliente inválido." };
+  }
+
   try {
-    const parsedId = uuidSchema.safeParse(clientId);
-    if (!parsedId.success) return { success: false, message: "Cliente inválido." };
-
     const supabase = await requireAuthenticatedClient();
-    const { data, error } = await supabase
-      .from("clients")
-      .update({ is_active: false })
-      .eq("id", parsedId.data)
-      .select("id")
-      .maybeSingle();
-
+    const { data, error } = await supabase.rpc(
+      "check_client_deletion_eligibility",
+      { p_client_id: parsedId.data },
+    );
     if (error) throw new Error(error.message);
-    if (!data) return { success: false, message: "Cliente não encontrado." };
-
-    revalidateClientPaths(parsedId.data);
-    return { success: true, message: "Cliente arquivado com sucesso." };
+    if (data !== "eligible" && data !== "has_reports" && data !== "not_found") {
+      throw new Error("client_deletion_status_invalid");
+    }
+    return { success: true, status: data };
   } catch (error) {
-    return getActionError(error);
+    return { success: false, message: clientDeletionErrorMessage(error) };
+  }
+}
+
+async function processClientLogoCleanup(
+  supabase: Awaited<ReturnType<typeof requireAuthenticatedClient>>,
+  job: { job_id: string; object_path: string },
+) {
+  let failureCode: "storage_unavailable" | "logo_still_referenced" | null = null;
+
+  try {
+    const removed = await removeClientLogoIfUnreferenced(supabase, job.object_path);
+    if (!removed) failureCode = "logo_still_referenced";
+  } catch {
+    failureCode = "storage_unavailable";
+  }
+
+  const { data, error } = await supabase.rpc("finish_client_logo_cleanup_job", {
+    p_job_id: job.job_id,
+    p_failure_code: failureCode,
+  });
+
+  return !error && data === true && failureCode === null;
+}
+
+export async function deleteClientAction(
+  clientId: string,
+  confirmation: string,
+): Promise<ClientDeletionActionResult> {
+  const parsedId = uuidSchema.safeParse(clientId);
+  if (!parsedId.success) return { outcome: "error", message: "Cliente inválido." };
+  if (confirmation !== "EXCLUIR") {
+    return {
+      outcome: "error",
+      message: "Digite EXCLUIR para confirmar a operação.",
+    };
+  }
+
+  try {
+    const supabase = await requireAuthenticatedClient();
+    const { data, error } = await supabase.rpc("delete_client_if_eligible", {
+      p_client_id: parsedId.data,
+    });
+    if (error) throw new Error(error.message);
+
+    const result = data?.[0];
+    if (result?.deletion_status === "has_reports") {
+      return { outcome: "blocked" };
+    }
+    if (result?.deletion_status === "not_found") {
+      return { outcome: "error", message: "Cliente não encontrado." };
+    }
+    if (result?.deletion_status !== "deleted") {
+      throw new Error("client_deletion_status_invalid");
+    }
+
+    let cleanupPending = false;
+    if (result.cleanup_job_id && result.object_path) {
+      cleanupPending = !(await processClientLogoCleanup(supabase, {
+        job_id: result.cleanup_job_id,
+        object_path: result.object_path,
+      }));
+    }
+
+    revalidatePath("/clientes");
+    revalidatePath("/dashboard");
+    return { outcome: "deleted", cleanupPending };
+  } catch (error) {
+    return { outcome: "error", message: clientDeletionErrorMessage(error) };
+  }
+}
+
+export async function retryPendingClientLogoCleanupAction(): Promise<ClientLogoCleanupRetryResult> {
+  try {
+    const supabase = await requireAuthenticatedClient();
+    const { data: jobs, error } = await supabase.rpc(
+      "get_pending_client_logo_cleanup_jobs",
+    );
+    if (error) throw new Error(error.message);
+
+    let cleaned = 0;
+    let pending = 0;
+    for (const job of jobs ?? []) {
+      if (
+        await processClientLogoCleanup(supabase, {
+          job_id: job.job_id,
+          object_path: job.object_path,
+        })
+      ) {
+        cleaned += 1;
+      } else {
+        pending += 1;
+      }
+    }
+
+    revalidatePath("/clientes");
+    return { success: true, cleaned, pending };
+  } catch (error) {
+    return { success: false, message: clientDeletionErrorMessage(error) };
   }
 }
 

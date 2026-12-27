@@ -151,38 +151,6 @@ export async function updateConsolidatedReportDraftAction(values: {
   }
 }
 
-export async function deleteConsolidatedReportDraftAction(
-  consolidatedReportId: string,
-): Promise<ActionResult> {
-  try {
-    const parsedId = uuidSchema.safeParse(consolidatedReportId);
-    if (!parsedId.success) {
-      return { success: false, message: "Relat\u00f3rio consolidado inv\u00e1lido." };
-    }
-
-    const supabase = await requireAuthenticatedClient();
-    const { data, error } = await supabase
-      .from("consolidated_reports")
-      .delete()
-      .eq("id", parsedId.data)
-      .eq("status", "draft")
-      .select("id")
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    if (!data) {
-      return {
-        success: false,
-        message: "Somente relat\u00f3rios consolidados em rascunho podem ser exclu\u00eddos.",
-      };
-    }
-
-    revalidatePath("/relatorios");
-    return { success: true, message: "Relat\u00f3rio consolidado exclu\u00eddo." };
-  } catch (error) {
-    return getActionError(error);
-  }
-}
-
 export async function publishConsolidatedReportAction(
   consolidatedReportId: string,
 ): Promise<ActionResult<{ token: string }>> {

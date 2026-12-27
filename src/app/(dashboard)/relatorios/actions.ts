@@ -3,11 +3,6 @@
 import { revalidatePath } from "next/cache";
 
 import { getActionError } from "@/lib/actions/result";
-import { getReportConsolidatedUsages } from "@/lib/data/report-consolidated-usage";
-import {
-  getReportDeleteBlockMessage,
-  getReportDeleteErrorMessage,
-} from "@/lib/reports/delete-guard";
 import { generateSecurePublicReportToken } from "@/lib/reports/public-token.server";
 import { requireAuthenticatedClient } from "@/lib/supabase/auth";
 import { uuidSchema } from "@/lib/validations/client";
@@ -86,44 +81,6 @@ export async function createReportAction(values: {
     };
   } catch (error) {
     return getActionError<{ id: string }>(error);
-  }
-}
-
-export async function deleteReportAction(reportId: string): Promise<ActionResult> {
-  try {
-    const parsedId = uuidSchema.safeParse(reportId);
-    if (!parsedId.success) {
-      return { success: false, message: "Relatório inválido." };
-    }
-
-    const supabase = await requireAuthenticatedClient();
-    const consolidatedUsages = await getReportConsolidatedUsages(
-      supabase,
-      parsedId.data,
-    );
-    const blockMessage = getReportDeleteBlockMessage(consolidatedUsages);
-    if (blockMessage) {
-      return { success: false, message: blockMessage };
-    }
-
-    const { data, error } = await supabase
-      .from("reports")
-      .delete()
-      .eq("id", parsedId.data)
-      .select("id")
-      .maybeSingle();
-    const deleteErrorMessage = getReportDeleteErrorMessage(error);
-    if (deleteErrorMessage) {
-      return { success: false, message: deleteErrorMessage };
-    }
-    if (error) throw new Error(error.message);
-    if (!data) return { success: false, message: "Relatório não encontrado." };
-
-    revalidatePath("/relatorios");
-    revalidatePath(`/relatorios/${parsedId.data}`);
-    return { success: true, message: "Relatório excluído com sucesso." };
-  } catch (error) {
-    return getActionError(error);
   }
 }
 
