@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, fix/dependency-security-hotfix, fix/security-and-dependency-hardening]
   push:
-    branches: [main, fix/dependency-security-hotfix, fix/security-and-dependency-hardening]
+    branches: [main, feat/novelo-rebranding, fix/dependency-security-hotfix, fix/security-and-dependency-hardening]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
     env:
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: novelo-ci-build-only
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: novelo-ci-build-only
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -61,8 +61,10 @@ jobs:
           node-version: '22.23.5'
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund
-      - name: Clean schema and application smoke test
+      - name: Clean 24-migration schema and application smoke test
         run: bash scripts/ci/supabase.sh clean
-      - name: Upgrade from 18 migrations and verify the rollback application
+      - name: Upgrade from 18 to 24 migrations and verify the rollback application
         if: ${{ hashFiles('supabase/tests/phase04_integrity.sql') != '' }}
         run: bash scripts/ci/supabase.sh upgrade
+      - name: Verify official Turnstile rejection behavior in an isolated Auth stack
+        run: bash scripts/ci/supabase.sh captcha-fail

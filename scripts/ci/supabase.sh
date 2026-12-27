@@ -2,8 +2,8 @@
 set -euo pipefail
 umask 077
 
-mode=${1:?Pass clean or upgrade}
-case "$mode" in clean|upgrade) ;; *) exit 2 ;; esac
+mode=${1:?Pass clean, upgrade, or captcha-fail}
+case "$mode" in clean|upgrade|captcha-fail) ;; *) exit 2 ;; esac
 if [[ $(uname -s) != Linux ]]; then
   echo 'This test requires a Linux runner with a local Docker engine.' >&2
   exit 2
@@ -53,6 +53,22 @@ sed -e "s/^project_id = .*/project_id = \"$project_id\"/" \
     -e '/^\[db\.seed\]/,/^\[/{s/^enabled = true/enabled = false/;s/^sql_paths = .*/sql_paths = []/;}' \
     -e '/^\[auth\.email\]/,/^\[/{s/^enable_signup = false/enable_signup = true/;}' \
     supabase/config.toml > "$sandbox/supabase/config.toml"
+
+# These are Cloudflare's documented public test secrets, applied only to this
+# mode-077 disposable CI project. The application and production configuration
+# remain untouched.
+captcha_secret=1x0000000000000000000000000000000AA
+if [[ "$mode" == captcha-fail ]]; then
+  captcha_secret=2x0000000000000000000000000000000AA
+fi
+cat >> "$sandbox/supabase/config.toml" <<EOF
+
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "$captcha_secret"
+EOF
+
 if [[ "$mode" == upgrade ]]; then
   git archive "$baseline" supabase/migrations | tar -xf - -C "$sandbox"
 else
@@ -73,9 +89,20 @@ migration_count() {
 test "$(psql_local -c 'show server_version_num')" -ge 170000
 test "$(psql_local -c 'show server_version_num')" -lt 180000
 
+if [[ "$mode" == captcha-fail ]]; then
+  test "$(migration_count)" -eq 24
+  "${cli[@]}" status -o json > "$sandbox/status.json"
+  NOVELO_CI_CAPTCHA_MODE=always-fail \
+    node scripts/ci/lead-metric-rls.integration.mjs "$sandbox/status.json" "$container"
+  exit 0
+fi
+
 application=$repo
 if [[ "$mode" == upgrade ]]; then
   test "$(migration_count)" -eq 18
+  # This file contains local keys, so keep it inside the mode-077 disposable sandbox.
+  "${cli[@]}" status -o json > "$sandbox/pre-upgrade-status.json"
+  node scripts/ci/report-deletion.integration.mjs prepare-legacy "$sandbox/pre-upgrade-status.json" "$container"
   psql_local < supabase/tests/fixtures/phase04-upgrade.sql
   cp supabase/migrations/*.sql "$sandbox/supabase/migrations/"
   "${cli[@]}" migration up --local
@@ -86,7 +113,7 @@ if [[ "$mode" == upgrade ]]; then
 fi
 
 if [[ "$structural" == true ]]; then
-  test "$(migration_count)" -eq 20
+  test "$(migration_count)" -eq 24
   psql_local -c "set phase04.storage_metadata_fixture = 'off'" -f - < supabase/tests/phase04_integrity.sql >/dev/null
   echo 'Phase 04 PostgreSQL assertions passed.'
 else
@@ -94,4 +121,11 @@ else
 fi
 
 "${cli[@]}" status -o json > "$sandbox/status.json"
+if [[ "$structural" == true ]]; then
+  node scripts/ci/client-deletion.integration.mjs "$sandbox/status.json" "$container"
+  psql_local < scripts/ci/client-deletion-audit.integration.sql
+  node scripts/ci/report-deletion.integration.mjs validate "$sandbox/status.json" "$container"
+  NOVELO_CI_CAPTCHA_MODE=always-pass \
+    node scripts/ci/lead-metric-rls.integration.mjs "$sandbox/status.json" "$container"
+fi
 node scripts/ci/supabase-integration.mjs "$sandbox/status.json" "$container" "$structural" "$mode" "$application"
