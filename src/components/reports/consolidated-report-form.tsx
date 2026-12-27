@@ -129,7 +129,7 @@ export function ConsolidatedReportForm({
         <Alert variant="destructive"><AlertDescription>{errors.root.message}</AlertDescription></Alert>
       ) : null}
       {unavailableSelectedPeriods.length ? (
-        <Alert className="border-amber-200 bg-amber-50 dark:border-amber-400/25 dark:bg-amber-400/10">
+        <Alert className="border-warning/30 bg-warning-soft text-warning">
           <AlertDescription>
             {"Um per\u00edodo j\u00e1 selecionado deixou de estar publicado. Revise a composi\u00e7\u00e3o antes de salvar."}
           </AlertDescription>
@@ -138,7 +138,7 @@ export function ConsolidatedReportForm({
 
       <AppSurface>
         <div className="flex items-center gap-3 border-b border-border/70 p-6 sm:px-8 sm:py-7">
-          <IconBox icon={CalendarDays} tone="violet" />
+          <IconBox icon={CalendarDays} tone="lime" />
           <div>
             <h2 className="font-heading text-xl font-semibold tracking-tight">
               {isEditing ? "Edite a composi\u00e7\u00e3o" : "Selecione os per\u00edodos"}
@@ -179,7 +179,8 @@ export function ConsolidatedReportForm({
                       return (
                         <label
                           key={report.id}
-                          className="group/field flex min-h-15 cursor-pointer items-center gap-3 rounded-xl border border-border/70 bg-card px-4 py-3 transition-colors hover:border-primary/30"
+                          data-selected={checked}
+                          className="selection-tile group/field flex min-h-15 cursor-pointer items-center gap-3 rounded-xl px-4 py-3 has-disabled:cursor-not-allowed"
                         >
                           <Checkbox
                             checked={checked}
@@ -195,7 +196,7 @@ export function ConsolidatedReportForm({
                           />
                           <span className="min-w-0">
                             <span className="block font-medium">{formatReportPeriod(report.periodStart)}</span>
-                            <span className={`mt-0.5 block text-xs ${isUnavailable ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}>
+                            <span className={`mt-0.5 block text-xs ${isUnavailable ? "text-warning" : "text-muted-foreground"}`}>
                               {isUnavailable ? "N\u00e3o est\u00e1 mais publicado" : "Publicado"}
                             </span>
                           </span>
@@ -209,10 +210,10 @@ export function ConsolidatedReportForm({
             </fieldset>
           </div>
 
-          <aside className="purple-surface rounded-2xl bg-primary-container p-6 text-white">
-            <p className="font-heading text-xs font-bold uppercase tracking-[0.08em] text-white/55">{"Revis\u00e3o"}</p>
+          <aside className="rounded-2xl border border-border bg-surface-soft p-6">
+            <p className="font-heading text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{"Revis\u00e3o"}</p>
             <p className="font-heading mt-3 text-xl font-semibold">{selectedReportIds.length} {selectedReportIds.length === 1 ? "m\u00eas selecionado" : "meses selecionados"}</p>
-            <p className="mt-3 text-sm leading-6 text-white/60">
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
               {selectedReportLabels.length
                 ? selectedReportLabels.join(" \u00b7 ")
                 : "Selecione pelo menos dois meses para continuar."}

@@ -15,6 +15,7 @@ import { ComparisonIndicator } from "@/components/reports/comparison-indicator";
 import { ReportStatusBadge } from "@/components/reports/report-status";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { IconBox } from "@/components/shared/product-ui";
+import { SuccessMessage } from "@/components/shared/success-message";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -27,7 +28,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -59,6 +59,11 @@ type ParsedPayload = {
   metrics: { id: string; value: number | null }[];
   leadSources: { id: string; value: number | null }[];
 };
+
+const metricColumns = "grid-cols-[minmax(0,1.25fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)]";
+const metricHeaderClass = `hidden ${metricColumns} gap-4 px-3 pt-3 pb-2 text-xs font-semibold text-muted-foreground @min-[38rem]:grid`;
+const metricRowClass =
+  "grid grid-cols-2 gap-x-3 gap-y-2.5 rounded-xl px-3 py-3 transition-colors duration-200 hover:bg-accent focus-within:bg-accent motion-reduce:transition-none @min-[38rem]:grid-cols-[minmax(0,1.25fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] @min-[38rem]:items-center @min-[38rem]:gap-4";
 
 function getInitialMetricInputs(platforms: ReportPlatformSnapshot[]) {
   return Object.fromEntries(
@@ -266,48 +271,33 @@ export function ReportValuesEditor({
 
   return (
     <div className="space-y-6">
-      {message ? (
-        <Alert
-          className={
-            message.type === "success"
-              ? "border-emerald-200 bg-emerald-50 dark:border-emerald-400/25 dark:bg-emerald-400/10"
-              : "border-destructive/30 bg-destructive/5"
-          }
-          role={message.type === "error" ? "alert" : "status"}
-        >
-          {message.type === "success" ? (
-            <CheckCircle2 aria-hidden="true" />
-          ) : (
-            <TriangleAlert aria-hidden="true" />
-          )}
+      {message?.type === "success" ? (
+        <SuccessMessage>{message.text}</SuccessMessage>
+      ) : message ? (
+        <Alert className="border-destructive/30 bg-destructive/5" role="alert">
+          <TriangleAlert aria-hidden="true" />
           <AlertDescription>{message.text}</AlertDescription>
         </Alert>
       ) : null}
 
       <div
         data-report-save-bar
-        className="sticky bottom-5 z-30 mx-auto max-w-4xl rounded-2xl bg-card p-2 text-foreground shadow-floating ring-1 ring-border/60"
+        className="sticky bottom-5 z-30 rounded-2xl border border-border bg-card px-4 py-3 text-foreground shadow-floating sm:px-5"
         aria-label="Ações de salvamento do relatório"
       >
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-surface-soft px-3 py-2.5 text-sm">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-card shadow-sm ring-1 ring-border/60">
-              {isDirty ? <TriangleAlert className="size-4 text-amber-500" aria-hidden="true" /> : <CheckCircle2 className="size-4 text-emerald-500" aria-hidden="true" />}
-            </span>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-2.5 text-sm">
+            {isDirty ? <TriangleAlert className="size-5 shrink-0 text-warning" aria-hidden="true" /> : <CheckCircle2 className="size-5 shrink-0 text-positive" aria-hidden="true" />}
             <div className="min-w-0">
-            {isDirty ? (
-                <p className="font-medium text-foreground">Alterações não salvas</p>
-            ) : (
-                <p className="font-medium text-foreground">Dados sincronizados</p>
-            )}
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                <span>{progress.percentage}% preenchido</span>
+              <p className="font-semibold">{isDirty ? "Alterações não salvas" : "Dados sincronizados"}</p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span className="tabular-nums">{progress.percentage}% preenchido</span>
                 <span aria-hidden="true">·</span>
                 <ReportStatusBadge status={status} />
               </div>
             </div>
           </div>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap lg:justify-end">
             {status === "complete" ? (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -377,30 +367,25 @@ export function ReportValuesEditor({
 
       {platforms.map((platform) => (
         <Card key={platform.id} className="border-0 bg-card shadow-surface">
-          <CardHeader className="px-5 pt-5 sm:px-6 sm:pt-6">
+          <CardHeader className="border-b border-border px-4 pb-4 pt-5 sm:px-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary">
-                  <PlatformIcon platform={platform.platform_slug} size={24} />
-                </span>
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Plataforma</p>
-                  <CardTitle className="mt-0.5 text-xl">{platform.platform_name}</CardTitle>
-                </div>
+                <PlatformIcon platform={platform.platform_slug} size={30} />
+                <CardTitle className="text-lg sm:text-xl">{platform.platform_name}</CardTitle>
               </div>
-              <Badge variant="secondary">
+              <span className="shrink-0 text-xs font-medium text-muted-foreground">
                 {platform.metrics.length} {platform.metrics.length === 1 ? "métrica" : "métricas"}
-              </Badge>
+              </span>
             </div>
           </CardHeader>
-          <CardContent className="p-3 pt-1 sm:p-4 sm:pt-1">
-            <div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(7rem,0.7fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)] gap-4 px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground md:grid">
+          <CardContent className="@container px-2 pb-3 sm:px-3">
+            <div className={metricHeaderClass}>
               <span>Métrica</span>
               <span>{previousPeriodLabel}</span>
               <span>Mês atual</span>
               <span>Variação</span>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1">
               {platform.metrics.map((metric) => {
                 const currentValue = parsedValues.metricValues[metric.id];
                 const previousValue = previousMetricValues[metric.id] ?? null;
@@ -418,16 +403,16 @@ export function ReportValuesEditor({
                 return (
                   <div
                     key={metric.id}
-                    className="grid gap-3 rounded-xl bg-surface-soft/72 px-4 py-4 transition-colors hover:bg-accent/35 dark:hover:bg-accent/70 md:grid-cols-[minmax(0,1.35fr)_minmax(7rem,0.7fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)] md:items-center md:gap-4"
+                    className={metricRowClass}
                   >
-                    <div>
-                      <p className="text-sm font-medium">{metric.name}</p>
+                    <div className="col-span-2 min-w-0 @min-[38rem]:col-span-1">
+                      <p className="text-sm font-semibold wrap-break-word">{metric.name}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {metric.value_type === "currency" ? "Valor monetário" : metric.value_type === "percentage" ? "Percentual" : "Valor numérico"}
                       </p>
                     </div>
                     <div>
-                      <p className="mb-1 text-xs font-medium text-muted-foreground md:hidden">
+                      <p className="mb-1 text-xs font-medium text-muted-foreground @min-[38rem]:hidden">
                         {previousPeriodLabel}
                       </p>
                       <p className="text-sm tabular-nums">
@@ -435,7 +420,7 @@ export function ReportValuesEditor({
                       </p>
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-muted-foreground md:sr-only" htmlFor={`metric-${metric.id}`}>
+                      <label className="mb-1 block text-xs font-medium text-muted-foreground @min-[38rem]:sr-only" htmlFor={`metric-${metric.id}`}>
                         Mês atual — {metric.name}
                       </label>
                       <Input
@@ -454,11 +439,12 @@ export function ReportValuesEditor({
                         </p>
                       ) : null}
                     </div>
-                    <div>
-                      <p className="mb-1 text-xs font-medium text-muted-foreground md:hidden">
+                    <div className="col-span-2 min-w-0 @min-[38rem]:col-span-1">
+                      <p className="mb-1 text-xs font-medium text-muted-foreground @min-[38rem]:hidden">
                         Variação
                       </p>
                       <ComparisonIndicator
+                        variant="inline"
                         state={comparison.state}
                         value={formatComparisonValue(
                           comparison,
@@ -477,38 +463,35 @@ export function ReportValuesEditor({
 
       {leadSources.length > 0 ? (
         <Card className="border-0 bg-card shadow-surface">
-          <CardHeader className="px-5 pt-5 sm:px-6 sm:pt-6">
+          <CardHeader className="border-b border-border px-4 pb-4 pt-5 sm:px-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <IconBox icon={UsersRound} tone="lilac" />
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Aquisição</p>
-                  <CardTitle className="mt-0.5 text-xl">Origens de Leads</CardTitle>
-                </div>
+                <IconBox icon={UsersRound} tone="lime" />
+                <CardTitle className="text-lg sm:text-xl">Origens de Leads</CardTitle>
               </div>
-              <Badge variant="secondary">
+              <span className="shrink-0 text-xs font-medium text-muted-foreground">
                 {leadSources.length} {leadSources.length === 1 ? "origem" : "origens"}
-              </Badge>
+              </span>
             </div>
           </CardHeader>
-          <CardContent className="p-3 pt-1 sm:p-4 sm:pt-1 space-y-6">
+          <CardContent className="@container px-2 pb-3 sm:px-3">
             {leadSources.map((source) => (
-              <div key={source.id} className="space-y-3 rounded-2xl bg-surface-soft/40 p-4 ring-1 ring-border/40">
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <div key={source.id} className="py-3 first:pt-2 not-first:border-t not-first:border-border">
+                <h3 className="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 text-sm font-semibold">
                   <span>{source.name}</span>
-                  <Badge variant="outline" className="text-[10px]">
+                  <span className="text-xs font-medium text-muted-foreground">
                     {source.metrics.length} {source.metrics.length === 1 ? "métrica" : "métricas"}
-                  </Badge>
+                  </span>
                 </h3>
 
-                <div className="hidden grid-cols-[minmax(0,1.35fr)_minmax(7rem,0.7fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)] gap-4 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground md:grid">
+                <div className={metricHeaderClass}>
                   <span>Métrica</span>
                   <span>{previousPeriodLabel}</span>
                   <span>Mês atual</span>
                   <span>Variação</span>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-1">
                   {source.metrics.map((metric) => {
                     const currentValue = parsedValues.leadValues[metric.id];
                     const previousValue = previousLeadSourceValues[metric.id] ?? null;
@@ -526,10 +509,10 @@ export function ReportValuesEditor({
                     return (
                       <div
                         key={metric.id}
-                        className="grid gap-3 rounded-xl bg-card px-4 py-3.5 transition-colors hover:bg-accent/35 dark:hover:bg-accent/70 md:grid-cols-[minmax(0,1.35fr)_minmax(7rem,0.7fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)] md:items-center md:gap-4"
+                        className={metricRowClass}
                       >
-                        <div>
-                          <p className="text-sm font-medium">{metric.name}</p>
+                        <div className="col-span-2 min-w-0 @min-[38rem]:col-span-1">
+                          <p className="text-sm font-semibold wrap-break-word">{metric.name}</p>
                           <p className="mt-0.5 text-xs text-muted-foreground">
                             {metric.value_type === "currency"
                               ? "Valor monetário"
@@ -539,7 +522,7 @@ export function ReportValuesEditor({
                           </p>
                         </div>
                         <div>
-                          <p className="mb-1 text-xs font-medium text-muted-foreground md:hidden">
+                          <p className="mb-1 text-xs font-medium text-muted-foreground @min-[38rem]:hidden">
                             {previousPeriodLabel}
                           </p>
                           <p className="text-sm tabular-nums">
@@ -552,7 +535,7 @@ export function ReportValuesEditor({
                         </div>
                         <div>
                           <label
-                            className="mb-1 block text-xs font-medium text-muted-foreground md:sr-only"
+                            className="mb-1 block text-xs font-medium text-muted-foreground @min-[38rem]:sr-only"
                             htmlFor={`lead-metric-${metric.id}`}
                           >
                             Mês atual — {source.name} / {metric.name}
@@ -583,11 +566,12 @@ export function ReportValuesEditor({
                             </p>
                           ) : null}
                         </div>
-                        <div>
-                          <p className="mb-1 text-xs font-medium text-muted-foreground md:hidden">
+                        <div className="col-span-2 min-w-0 @min-[38rem]:col-span-1">
+                          <p className="mb-1 text-xs font-medium text-muted-foreground @min-[38rem]:hidden">
                             Variação
                           </p>
                           <ComparisonIndicator
+                            variant="inline"
                             state={comparison.state}
                             value={formatComparisonValue(
                               comparison,

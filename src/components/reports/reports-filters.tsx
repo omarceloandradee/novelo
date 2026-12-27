@@ -3,6 +3,7 @@
 import { FilterX } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { ClientCombobox } from "@/components/shared/client-combobox";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -28,13 +29,16 @@ export function ReportsFilters({
 }: ReportsFiltersProps) {
   const router = useRouter();
 
-  function updateFilter(key: "clientId" | "year" | "status", value: string) {
+  function updateFilter(
+    key: "clientId" | "year" | "status",
+    value: string | undefined,
+  ) {
     const params = new URLSearchParams();
     const next = {
       clientId: filters.clientId,
       year: filters.year?.toString(),
       status: filters.status,
-      [key]: value === "all" ? undefined : value,
+      [key]: value === "all" || value === undefined ? undefined : value,
     };
 
     if (next.clientId) params.set("clientId", next.clientId);
@@ -46,28 +50,19 @@ export function ReportsFilters({
   const hasFilters = Boolean(filters.clientId || filters.year || filters.status);
 
   return (
-    <div className="grid gap-3 rounded-xl bg-surface-soft p-4 sm:grid-cols-2 xl:grid-cols-[1.5fr_0.7fr_0.8fr_auto] xl:items-end">
-        <div className="space-y-2">
+    <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[1.5fr_0.7fr_0.8fr_auto] xl:items-end">
+        <div className="space-y-3">
           <Label htmlFor="reports-client-filter">Cliente</Label>
-          <Select
-            value={filters.clientId ?? "all"}
+          <ClientCombobox
+            id="reports-client-filter"
+            label="Cliente"
+            clients={clients}
+            value={filters.clientId}
             onValueChange={(value) => updateFilter("clientId", value)}
-          >
-            <SelectTrigger id="reports-client-filter" className="w-full">
-              <SelectValue placeholder="Todos os clientes" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos os clientes</SelectItem>
-              {clients.map((client) => (
-                <SelectItem key={client.id} value={client.id}>
-                  {client.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-3">
           <Label htmlFor="reports-year-filter">Ano</Label>
           <Select
             value={filters.year?.toString() ?? "all"}
@@ -87,7 +82,7 @@ export function ReportsFilters({
           </Select>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-3">
           <Label htmlFor="reports-status-filter">Status</Label>
           <Select
             value={filters.status ?? "all"}

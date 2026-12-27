@@ -9,15 +9,15 @@ export function ReportsLibraryTabs({
 }) {
   const tabClassName = (active: boolean) =>
     cn(
-      "rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "rounded-md px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
       active
-        ? "bg-card text-primary shadow-surface"
-        : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
+        ? "bg-primary text-primary-foreground"
+        : "text-muted-foreground hover:bg-accent hover:text-foreground",
     );
 
   return (
     <nav
-      className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-muted/70 p-1"
+      className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-surface-soft p-1"
       aria-label="Tipo de relat\u00f3rio"
     >
       <Link

@@ -8,7 +8,7 @@ export default function NotFound() {
     <main className="grid min-h-dvh place-items-center px-4">
       <div className="max-w-md rounded-2xl bg-card p-9 text-center shadow-elevated">
         <Brand className="mb-8 justify-center" />
-        <p className="text-sm font-semibold text-primary">Erro 404</p>
+        <p className="text-sm font-semibold text-foreground">Erro 404</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">
           Página não encontrada
         </h1>

@@ -23,7 +23,9 @@ function metric(
   return {
     id,
     report_platform_id: "10000000-0000-4000-8000-000000000001",
-    client_metric_id: id,
+    client_id: "40000000-0000-4000-8000-000000000001",
+    client_platform_id: null,
+    client_metric_id: null,
     name: `Métrica ${sortOrder}`,
     slug: `metrica-${sortOrder}`,
     value_type: "integer",
@@ -62,6 +64,7 @@ function editorFixture(): ReportEditorData {
   const platform: ReportPlatformSnapshot = {
     id: "10000000-0000-4000-8000-000000000001",
     report_id: "20000000-0000-4000-8000-000000000001",
+    client_id: "40000000-0000-4000-8000-000000000001",
     client_platform_id: null,
     platform_id: null,
     platform_name: "Instagram",
@@ -102,6 +105,7 @@ function editorFixture(): ReportEditorData {
         {
           id: "50000000-0000-4000-8000-000000000001",
           report_id: "20000000-0000-4000-8000-000000000001",
+          client_id: "40000000-0000-4000-8000-000000000001",
           client_lead_source_id: null,
           name: "WhatsApp",
           slug: "whatsapp",
@@ -117,6 +121,7 @@ function editorFixture(): ReportEditorData {
         {
           id: "50000000-0000-4000-8000-000000000002",
           report_id: "20000000-0000-4000-8000-000000000001",
+          client_id: "40000000-0000-4000-8000-000000000001",
           client_lead_source_id: null,
           name: "E-mail",
           slug: "email",

@@ -7,9 +7,12 @@ import {
   getPrintMetricColumns,
 } from "@/lib/reports/print-layout";
 
-test("chunkPrintItems mantém até oito KPIs juntos e divide plataformas maiores", () => {
-  assert.deepEqual(chunkPrintItems([1, 2, 3, 4, 5, 6, 7, 8]), [[1, 2, 3, 4, 5, 6, 7, 8]]);
-  assert.deepEqual(chunkPrintItems([1, 2, 3, 4, 5, 6, 7, 8, 9]), [[1, 2, 3, 4, 5], [6, 7, 8, 9]]);
+test("chunkPrintItems mantém até doze KPIs juntos e divide plataformas maiores em páginas equilibradas", () => {
+  assert.equal(chunkPrintItems(Array.from({ length: 12 }, (_, index) => index)).length, 1);
+  assert.deepEqual(chunkPrintItems(Array.from({ length: 13 }, (_, index) => index)), [
+    [0, 1, 2, 3, 4, 5, 6],
+    [7, 8, 9, 10, 11, 12],
+  ]);
 });
 
 test("helpers de impressão definem grid e barras de maneira previsível", () => {

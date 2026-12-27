@@ -16,7 +16,7 @@ export default async function NewReportPage() {
       <PageHeader
         title="Novo relatório"
         description="Selecione o cliente e o mês para criar o snapshot do relatório."
-        titleClassName="text-primary"
+        titleClassName="text-foreground"
       />
       <ReportForm clients={clients} />
     </div>

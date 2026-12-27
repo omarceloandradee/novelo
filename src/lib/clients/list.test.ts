@@ -43,4 +43,28 @@ describe("mapClientListItems", () => {
       },
     ]);
   });
+
+  it("preserva clientes inativos e seus contadores de plataformas", () => {
+    const clients = mapClientListItems([
+      {
+        id: "client-inactive",
+        name: "Cliente sintético",
+        logo_url: null,
+        website: null,
+        is_active: false,
+        client_platforms: [{ count: 2 }],
+      },
+    ]);
+
+    assert.deepEqual(clients, [
+      {
+        id: "client-inactive",
+        name: "Cliente sintético",
+        logo_url: null,
+        website: null,
+        is_active: false,
+        platform_count: 2,
+      },
+    ]);
+  });
 });

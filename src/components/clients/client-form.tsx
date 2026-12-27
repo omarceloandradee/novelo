@@ -1,7 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ImagePlus, LoaderCircle, Save, Trash2 } from "lucide-react";
+import {
+  Building2,
+  ImagePlus,
+  LoaderCircle,
+  PanelsTopLeft,
+  Save,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -11,7 +18,10 @@ import {
   createClientAction,
   updateClientAction,
 } from "@/app/(dashboard)/clientes/actions";
+import { ActionButton } from "@/components/shared/action-button";
+import { AvatarFilePicker } from "@/components/shared/avatar-file-picker";
 import { PlatformIcon } from "@/components/shared/platform-icon";
+import { IconBox } from "@/components/shared/product-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -32,12 +42,24 @@ const categoryLabels: Record<string, string> = {
   paid_media: "Mídia paga",
   analytics: "Analytics",
   local_business: "Negócio local",
+  email_marketing: "E-mail marketing",
 };
 
 // The server and the hydration render must agree that the form is not ready.
 const subscribeToHydration = () => () => {};
 const getHydratedSnapshot = () => true;
 const getServerSnapshot = () => false;
+
+function getClientInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
+}
 
 type ClientFormProps = {
   client?: Client;
@@ -69,7 +91,6 @@ export function ClientForm({
     register,
     handleSubmit,
     control,
-    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<ClientFormInput, unknown, ClientFormValues>({
@@ -77,14 +98,18 @@ export function ClientForm({
     defaultValues: {
       name: client?.name ?? "",
       website: client?.website ?? "",
-      primaryColor: client?.primary_color ?? "#483EA2",
       isActive: client?.is_active ?? true,
       platformIds: selectedPlatformIds,
     },
   });
+  const logoFallbackInitials = getClientInitials(
+    useWatch({
+      control,
+      name: "name",
+      defaultValue: client?.name ?? "",
+    }),
+  );
 
-  const primaryColor =
-    useWatch({ control, name: "primaryColor" }) || "#483EA2";
   const groupedPlatforms = useMemo(() => {
     return platforms.reduce<Record<string, Platform[]>>((groups, platform) => {
       groups[platform.category] ??= [];
@@ -129,7 +154,6 @@ export function ClientForm({
     const formData = new FormData();
     formData.set("name", values.name);
     formData.set("website", values.website ?? "");
-    formData.set("primaryColor", values.primaryColor ?? "");
     formData.set("isActive", String(values.isActive));
     values.platformIds.forEach((platformId) =>
       formData.append("platformIds", platformId),
@@ -164,12 +188,17 @@ export function ClientForm({
         </Alert>
       )}
 
-      <Card className="border-0 bg-card shadow-surface">
+      <Card className="border border-border bg-card shadow-surface dark:border-0">
         <CardHeader className="border-b border-border/70 bg-card px-6 py-5 sm:px-7">
-          <CardTitle className="text-xl">Dados do cliente</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Informações usadas para identificar a conta e personalizar os relatórios.
-          </p>
+          <div className="flex items-start gap-3">
+            <IconBox icon={Building2} tone="lime" size="sm" />
+            <div>
+              <CardTitle className="text-xl">Dados do cliente</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Informações usadas para identificar o cliente e organizar os relatórios.
+              </p>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="grid gap-6 p-6 sm:p-7 md:grid-cols-2">
           <div className="space-y-2 md:col-span-2">
@@ -190,7 +219,7 @@ export function ClientForm({
             )}
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 md:col-span-2">
             <Label htmlFor="website">Site</Label>
             <Input
               id="website"
@@ -209,55 +238,32 @@ export function ClientForm({
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="primaryColor">Cor principal</Label>
-            <div className="flex gap-2">
-              <Input
-                type="color"
-                aria-label="Selecionar cor principal"
-                className="w-12 shrink-0 cursor-pointer p-1"
-                value={/^#[0-9A-Fa-f]{6}$/.test(primaryColor) ? primaryColor : "#483EA2"}
-                disabled={isSubmitting}
-                onChange={(event) =>
-                  setValue("primaryColor", event.target.value.toUpperCase(), {
-                    shouldValidate: true,
-                  })
-                }
-              />
-              <Input
-                id="primaryColor"
-                placeholder="#483EA2"
-                disabled={isSubmitting}
-                aria-invalid={Boolean(errors.primaryColor)}
-                aria-describedby={
-                  errors.primaryColor ? "primary-color-error" : undefined
-                }
-                {...register("primaryColor")}
-              />
-            </div>
-            {errors.primaryColor && (
-              <p id="primary-color-error" className="text-sm text-destructive">
-                {errors.primaryColor.message}
-              </p>
-            )}
-          </div>
-
           <div className="space-y-3 md:col-span-2">
             <Label htmlFor="logo">Logo</Label>
-            <div className="flex flex-col gap-5 rounded-2xl bg-surface-soft p-5 sm:flex-row sm:items-center sm:p-6">
-              <Avatar className="size-20 rounded-full bg-card">
-                {previewUrl ? (
-                  <AvatarImage
-                    src={previewUrl}
-                    alt="Pré-visualização da logo"
-                    className="rounded-full object-contain p-1"
-                  />
-                ) : (
-                  <AvatarFallback className="rounded-full bg-accent text-accent-foreground">
-                    <ImagePlus aria-hidden="true" />
+            <div className="flex flex-col gap-5 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6">
+              <AvatarFilePicker
+                ariaLabel={previewUrl ? "Substituir logo do cliente" : "Escolher logo do cliente"}
+                describedBy="logo-help"
+                disabled={isSubmitting}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Avatar className="client-logo-frame size-20 rounded-full bg-card">
+                  {previewUrl ? (
+                    <AvatarImage
+                      src={previewUrl}
+                      alt="Pré-visualização da logo"
+                      className="rounded-full object-contain p-1"
+                    />
+                  ) : null}
+                  <AvatarFallback className="rounded-full bg-icon-neutral font-semibold text-icon-neutral-foreground">
+                    {previewUrl ? (
+                      logoFallbackInitials || "?"
+                    ) : (
+                      <ImagePlus className="size-6" aria-hidden="true" />
+                    )}
                   </AvatarFallback>
-                )}
-              </Avatar>
+                </Avatar>
+              </AvatarFilePicker>
               <div className="flex-1 space-y-2">
                 <Input
                   ref={fileInputRef}
@@ -269,27 +275,26 @@ export function ClientForm({
                     updateLogoPreview(event.target.files?.[0] ?? null)
                   }
                 />
-                <p className="text-xs text-muted-foreground">
+                <p id="logo-help" className="text-xs text-muted-foreground">
                   PNG, JPG ou WEBP. Tamanho máximo de 5 MB.
                 </p>
               </div>
               {previewUrl && (
-                <Button
+                <ActionButton
                   type="button"
-                  variant="ghost"
                   size="sm"
-                  className="text-destructive"
+                  tone="destructive"
                   disabled={isSubmitting}
                   onClick={clearLogo}
                 >
                   <Trash2 aria-hidden="true" />
                   Remover
-                </Button>
+                </ActionButton>
               )}
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-4 rounded-xl bg-secondary/65 p-5 md:col-span-2">
+          <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-5 md:col-span-2">
             <div>
               <Label htmlFor="isActive">Cliente ativo</Label>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -312,12 +317,17 @@ export function ClientForm({
         </CardContent>
       </Card>
 
-      <Card className="border-0 bg-card shadow-surface">
+      <Card className="border border-border bg-card shadow-surface dark:border-0">
         <CardHeader className="px-6 pt-6 sm:px-7 sm:pt-7">
-          <CardTitle className="text-xl">Plataformas utilizadas</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Selecione as plataformas que farão parte dos relatórios deste cliente.
-          </p>
+          <div className="flex items-start gap-3">
+            <IconBox icon={PanelsTopLeft} tone="lime" size="sm" />
+            <div>
+              <CardTitle className="text-xl">Plataformas utilizadas</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Selecione as plataformas que farão parte dos relatórios deste cliente.
+              </p>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="p-6 pt-2 sm:p-7 sm:pt-2">
           {platforms.length ? (
@@ -337,15 +347,10 @@ export function ClientForm({
                           return (
                             <label
                               key={platform.id}
-                              className={`group relative flex min-h-20 cursor-pointer items-center gap-4 rounded-xl p-4 ring-1 transition-all duration-200 ${
-                                checked
-                                  ? "bg-secondary text-secondary-foreground ring-primary/25 shadow-surface"
-                                  : "bg-surface-soft ring-transparent hover:-translate-y-0.5 hover:bg-accent/40 dark:hover:bg-accent/70"
-                              }`}
+                              data-selected={checked}
+                              className="selection-tile client-platform-selection flex min-h-20 cursor-pointer items-center gap-4 rounded-xl px-4 py-3"
                             >
-                              <span className="grid size-10 place-items-center rounded-lg bg-card shadow-surface">
-                                <PlatformIcon platform={platform.slug} size={24} />
-                              </span>
+                              <PlatformIcon platform={platform.slug} size={34} />
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-semibold">{platform.name}</span>
                                 <span className="mt-0.5 block text-[11px] text-muted-foreground">
@@ -353,7 +358,7 @@ export function ClientForm({
                                 </span>
                               </span>
                               <Checkbox
-                                className="absolute right-4 top-4"
+                                aria-label={platform.name}
                                 checked={checked}
                                 disabled={isSubmitting}
                                 onCheckedChange={(nextChecked) => {
@@ -386,7 +391,7 @@ export function ClientForm({
         </CardContent>
       </Card>
 
-      <div className="flex flex-col-reverse gap-3 rounded-xl bg-surface-soft p-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="outline" asChild>
           <Link href={client ? `/clientes/${client.id}` : "/clientes"}>
             Cancelar

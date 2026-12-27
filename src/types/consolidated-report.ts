@@ -130,10 +130,17 @@ export type ConsolidatedReportListItem = {
   id: string;
   title: string;
   status: ConsolidatedReportStatus;
+  clientId: string;
   clientName: string;
   clientLogoPath: string | null;
   periodStarts: string[];
   updatedAt: string;
+};
+
+export type ConsolidatedReportFilters = {
+  clientId?: string;
+  year?: number;
+  status?: ConsolidatedReportStatus;
 };
 
 export type ConsolidatedReportDetails = ConsolidatedReport & {

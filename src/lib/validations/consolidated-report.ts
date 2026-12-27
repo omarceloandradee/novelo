@@ -4,6 +4,12 @@ import { uuidSchema } from "@/lib/validations/client";
 
 export const consolidatedReportStatusSchema = z.enum(["draft", "published"]);
 
+export const consolidatedReportFiltersSchema = z.object({
+  clientId: z.union([z.literal(""), uuidSchema]).optional(),
+  year: z.coerce.number().int().min(2000).max(2200).optional(),
+  status: z.union([z.literal(""), consolidatedReportStatusSchema]).optional(),
+});
+
 export const consolidatedReportTitleSchema = z
   .string()
   .trim()

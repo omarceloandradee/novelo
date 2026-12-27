@@ -1,30 +1,38 @@
-import { CalendarRange, Eye, Files, Plus } from "lucide-react";
+import { CalendarRange, Eye, Files } from "lucide-react";
 import Link from "next/link";
 
 import { ClientLogo } from "@/components/clients/client-logo";
+import { DeleteConsolidatedReportDialog } from "@/components/reports/delete-consolidated-report-dialog";
 import { ConsolidatedReportStatusBadge } from "@/components/reports/consolidated-report-status";
+import { ActionButton } from "@/components/shared/action-button";
 import { IconBox } from "@/components/shared/product-ui";
-import { Button } from "@/components/ui/button";
 import { getClientLogoUrl } from "@/lib/clients/logo";
 import { formatReportDate, formatReportPeriod } from "@/lib/reports/format";
 import type { ConsolidatedReportListItem } from "@/types/consolidated-report";
 
 export function ConsolidatedReportsList({
   reports,
+  hasFilters = false,
+  canDeleteReports = false,
 }: {
   reports: ConsolidatedReportListItem[];
+  hasFilters?: boolean;
+  canDeleteReports?: boolean;
 }) {
   if (!reports.length) {
     return (
       <div className="flex flex-col items-center px-6 py-20 text-center">
-        <IconBox icon={Files} tone="violet" className="size-14 rounded-2xl" />
-        <h2 className="mt-5 text-xl font-semibold">{"Nenhum relat\u00f3rio consolidado criado."}</h2>
+        <IconBox icon={Files} tone="lime" className="size-14 rounded-full" />
+        <h2 className="mt-5 text-xl font-semibold">
+          {hasFilters
+            ? "Nenhum relatório consolidado encontrado."
+            : "Nenhum relatório consolidado criado."}
+        </h2>
         <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-          {"Re\u00fana dois ou mais relat\u00f3rios mensais publicados em uma \u00fanica leitura."}
+          {hasFilters
+            ? "Ajuste ou limpe os filtros para consultar outros consolidados."
+            : "Re\u00fana dois ou mais relat\u00f3rios mensais publicados em uma \u00fanica leitura."}
         </p>
-        <Button asChild className="mt-6">
-          <Link href="/relatorios/consolidados/novo"><Plus aria-hidden="true" />Novo consolidado</Link>
-        </Button>
       </div>
     );
   }
@@ -38,52 +46,64 @@ export function ConsolidatedReportsList({
           return (
             <article
               key={report.id}
-              className="interactive-row group rounded-2xl bg-muted/70 p-4 sm:p-5"
+              className="group rounded-2xl bg-card p-4 text-card-foreground shadow-none transition-colors duration-200 hover:bg-surface-soft sm:p-5"
             >
-              <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(16rem,1fr)_auto] lg:items-center">
+              <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(16rem,1fr)_13rem] lg:items-center">
                 <div className="flex min-w-0 items-center gap-4">
-                  {report.clientLogoPath ? (
-                    <ClientLogo
-                      name={report.clientName}
-                      url={getClientLogoUrl(report.clientLogoPath)}
-                      className="size-14 shrink-0 rounded-full bg-card"
-                    />
-                  ) : (
-                    <div className="grid size-13 shrink-0 place-items-center rounded-xl bg-card text-primary shadow-surface dark:text-white">
-                      <Files className="size-5" aria-hidden="true" />
-                    </div>
-                  )}
+                  <ClientLogo
+                    name={report.clientName}
+                    url={getClientLogoUrl(report.clientLogoPath)}
+                    className="size-14 shrink-0"
+                    framed
+                  />
                   <div className="min-w-0">
                     <h2 className="font-heading truncate font-semibold tracking-tight">{report.title}</h2>
-                    <p className="mt-1 text-sm font-medium text-primary">{report.clientName}</p>
+                    <p className="mt-1 text-sm font-medium text-foreground">{report.clientName}</p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
                       Atualizado em {formatReportDate(report.updatedAt)}
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-card p-4">
+                <div className="min-w-0 space-y-2">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <CalendarRange className="size-3.5" aria-hidden="true" />
+                    <IconBox
+                      icon={CalendarRange}
+                      tone="lime"
+                      size="sm"
+                      className="size-6 [&_svg]:size-3"
+                    />
                     {report.periodStarts.length} {report.periodStarts.length === 1 ? "m\u00eas" : "meses"}
                   </div>
-                  <p className="mt-2 text-sm font-semibold">
+                  <p className="text-sm font-semibold">
                     {firstPeriod && lastPeriod
                       ? `${formatReportPeriod(firstPeriod)} — ${formatReportPeriod(lastPeriod)}`
                       : "Sem per\u00edodos selecionados"}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1 lg:justify-end">
-                  <ConsolidatedReportStatusBadge status={report.status} />
-                  <Button variant="ghost" size="icon-sm" asChild>
-                    <Link
-                      href={`/relatorios/consolidados/${report.id}`}
-                      aria-label={`Abrir ${report.title}`}
-                    >
-                      <Eye aria-hidden="true" />
-                    </Link>
-                  </Button>
+                <div className="flex flex-wrap items-center gap-1 lg:grid lg:w-full lg:grid-cols-[6rem_minmax(0,1fr)]">
+                  <div className="w-24 shrink-0">
+                    <ConsolidatedReportStatusBadge status={report.status} />
+                  </div>
+                  <div className="flex items-center gap-1 lg:justify-self-end">
+                    <ActionButton asChild>
+                      <Link
+                        href={`/relatorios/consolidados/${report.id}`}
+                        aria-label={`Abrir ${report.title}`}
+                      >
+                        <Eye aria-hidden="true" />
+                      </Link>
+                    </ActionButton>
+                    {canDeleteReports ? (
+                      <DeleteConsolidatedReportDialog
+                        consolidatedReportId={report.id}
+                        title={report.title}
+                      />
+                    ) : (
+                      <span aria-hidden="true" className="size-7" />
+                    )}
+                  </div>
                 </div>
               </div>
             </article>

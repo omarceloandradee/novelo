@@ -3,6 +3,7 @@
 import {
   ArrowDown,
   ArrowUp,
+  Gauge,
   LoaderCircle,
   Pencil,
   Plus,
@@ -18,7 +19,9 @@ import {
   setClientMetricStatusAction,
   updateClientMetricAction,
 } from "@/app/(dashboard)/clientes/metric-actions";
+import { ActionButton } from "@/components/shared/action-button";
 import { PlatformIcon } from "@/components/shared/platform-icon";
+import { IconBox } from "@/components/shared/product-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -150,14 +153,17 @@ export function ClientMetricsManager({
 
   return (
     <section className="space-y-5" aria-labelledby="client-metrics-title">
-      <div>
-        <h2 id="client-metrics-title" className="text-lg font-semibold">
-          Métricas dos Relatórios
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Configure as métricas usadas nos próximos relatórios, sem alterar o
-          catálogo global.
-        </p>
+      <div className="flex items-start gap-3 border-b border-border/70 pb-5">
+        <IconBox icon={Gauge} tone="lime" size="sm" />
+        <div>
+          <h2 id="client-metrics-title" className="text-lg font-semibold">
+            Métricas dos Relatórios
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Configure as métricas usadas nos próximos relatórios, sem alterar o
+            catálogo global.
+          </p>
+        </div>
       </div>
 
       {error && !dialogOpen ? (
@@ -167,18 +173,16 @@ export function ClientMetricsManager({
       ) : null}
 
       {groups.length ? (
-        <div className="space-y-4">
+        <div className="space-y-1">
           {groups.map((group) => (
             <div
               key={group.clientPlatformId}
               id={`metricas-${group.platform.slug}`}
-              className="scroll-mt-6 overflow-hidden rounded-2xl bg-surface-soft p-2"
+              className="scroll-mt-6 border-t border-border/70 pt-5 first:border-t-0 first:pt-0"
             >
-              <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="grid size-10 place-items-center rounded-xl bg-card shadow-surface">
-                    <PlatformIcon platform={group.platform.slug} size={24} />
-                  </span>
+                  <PlatformIcon platform={group.platform.slug} size={30} />
                   <div>
                     <h3 className="font-semibold">{group.platform.name}</h3>
                     <p className="text-xs text-muted-foreground">
@@ -189,7 +193,6 @@ export function ClientMetricsManager({
                 </div>
                 <Button
                   type="button"
-                  variant="outline"
                   size="sm"
                   onClick={() => openCreateDialog(group)}
                 >
@@ -199,18 +202,18 @@ export function ClientMetricsManager({
               </div>
 
               {group.metrics.length ? (
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   {group.metrics.map((metric, index) => (
                     <div
                       key={metric.id}
-                      className="flex flex-col gap-3 rounded-xl bg-card px-4 py-3.5 transition-transform duration-200 hover:-translate-y-px hover:shadow-surface lg:flex-row lg:items-center"
+                      className="flex flex-col gap-3 rounded-xl px-2 py-4 transition-colors duration-200 hover:bg-surface-soft focus-within:bg-surface-soft lg:flex-row lg:items-center"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="font-medium">{metric.name}</p>
-                          <Badge variant="outline" className="text-xs">
+                          <span className="text-xs font-medium text-muted-foreground">
                             {metric.metric_template_id ? "Catálogo" : "Personalizada"}
-                          </Badge>
+                          </span>
                           {!metric.is_active ? (
                             <Badge variant="secondary" className="text-xs">
                               Inativa
@@ -240,10 +243,8 @@ export function ClientMetricsManager({
                             )
                           }
                         />
-                        <Button
+                        <ActionButton
                           type="button"
-                          variant="ghost"
-                          size="icon-sm"
                           aria-label={`Mover ${metric.name} para cima`}
                           disabled={isPending || index === 0}
                           onClick={() =>
@@ -258,11 +259,9 @@ export function ClientMetricsManager({
                           }
                         >
                           <ArrowUp aria-hidden="true" />
-                        </Button>
-                        <Button
+                        </ActionButton>
+                        <ActionButton
                           type="button"
-                          variant="ghost"
-                          size="icon-sm"
                           aria-label={`Mover ${metric.name} para baixo`}
                           disabled={isPending || index === group.metrics.length - 1}
                           onClick={() =>
@@ -277,31 +276,27 @@ export function ClientMetricsManager({
                           }
                         >
                           <ArrowDown aria-hidden="true" />
-                        </Button>
-                        <Button
+                        </ActionButton>
+                        <ActionButton
                           type="button"
-                          variant="ghost"
-                          size="icon-sm"
                           aria-label={`Editar ${metric.name}`}
                           disabled={isPending}
                           onClick={() => openEditDialog(group, metric)}
                         >
                           <Pencil aria-hidden="true" />
-                        </Button>
+                        </ActionButton>
 
                         {!metric.metric_template_id ? (
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button
+                              <ActionButton
                                 type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                className="text-destructive"
+                                tone="destructive"
                                 aria-label={`Excluir ${metric.name}`}
                                 disabled={isPending}
                               >
                                 <Trash2 aria-hidden="true" />
-                              </Button>
+                              </ActionButton>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                               <AlertDialogHeader>
@@ -339,7 +334,7 @@ export function ClientMetricsManager({
                   ))}
                 </div>
               ) : (
-                <p className="p-5 text-sm text-muted-foreground">
+                <p className="border-t border-border/60 py-5 text-sm text-muted-foreground">
                   Nenhuma métrica configurada para esta plataforma.
                 </p>
               )}
@@ -347,7 +342,7 @@ export function ClientMetricsManager({
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl bg-surface-soft p-8 text-center">
+        <div className="border-t border-border/70 py-8 text-center">
           <p className="font-medium">Nenhuma plataforma configurada</p>
           <p className="mt-1 text-sm text-muted-foreground">
             Adicione plataformas ao cliente para configurar suas métricas.

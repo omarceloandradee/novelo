@@ -44,7 +44,7 @@ export default async function NewConsolidatedReportPage({
 
       <AppSurface>
         <div className="grid gap-5 p-6 sm:p-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
-          <IconBox icon={Files} tone="violet" size="lg" />
+          <IconBox icon={Files} tone="lime" size="lg" />
           <div className="max-w-xl space-y-4">
             <div>
               <h2 className="font-heading text-xl font-semibold tracking-tight">

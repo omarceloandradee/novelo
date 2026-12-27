@@ -21,6 +21,7 @@ export function mapConsolidatedReportListItems(
     id: string;
     title: string;
     status: ConsolidatedReportListItem["status"];
+    clientId: string;
     clientName: string;
     clientLogoPath: string | null;
     updatedAt: string;
@@ -31,6 +32,7 @@ export function mapConsolidatedReportListItems(
     id: row.id,
     title: row.title,
     status: row.status,
+    clientId: row.clientId,
     clientName: row.clientName,
     clientLogoPath: row.clientLogoPath,
     periodStarts: sortConsolidatedPeriods(row.periods).map(

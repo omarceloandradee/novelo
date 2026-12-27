@@ -6,7 +6,6 @@ import { useState, useTransition } from "react";
 
 import { saveThemePreferenceAction } from "@/app/(dashboard)/configuracoes/actions";
 import { AppSurface, IconBox } from "@/components/shared/product-ui";
-import { cn } from "@/lib/utils";
 import type { ThemePreference } from "@/types/database";
 
 const themeOptions = [
@@ -37,7 +36,7 @@ export function AppearanceSettings({ preference }: { preference: ThemePreference
   return (
     <AppSurface className="p-6 sm:p-7">
       <div className="flex items-start gap-3">
-        <IconBox icon={Sun} />
+        <IconBox icon={Sun} tone="lime" />
         <div>
           <h2 className="font-heading text-xl font-semibold tracking-[-0.025em]">Aparência</h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -56,29 +55,22 @@ export function AppearanceSettings({ preference }: { preference: ThemePreference
               key={option.value}
               type="button"
               aria-pressed={selected}
+              data-selected={selected}
               onClick={() => selectTheme(option.value)}
-              className={cn(
-                "flex items-center gap-3 rounded-2xl p-4 text-left transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                selected
-                  ? "bg-primary/10 ring-1 ring-primary/25"
-                  : "bg-surface-soft hover:-translate-y-px hover:bg-secondary",
-              )}
+              className="selection-tile client-platform-selection flex items-center gap-3 rounded-xl p-4 text-left"
             >
-              <span
-                className={cn(
-                  "grid size-10 shrink-0 place-items-center rounded-xl",
-                  selected ? "bg-primary text-white" : "bg-card text-primary shadow-surface dark:text-white",
-                )}
-              >
-                <Icon className="size-5" aria-hidden="true" />
-              </span>
+              <IconBox icon={Icon} tone={selected ? "lime" : "neutral"} />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-foreground">{option.label}</span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
                   {option.description}
                 </span>
               </span>
-              {selected ? <Check className="size-5 text-primary dark:text-white" aria-hidden="true" /> : null}
+              {selected ? (
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground ring-1 ring-inset ring-chart-current-outline">
+                  <Check className="size-3.5" aria-hidden="true" />
+                </span>
+              ) : null}
             </button>
           );
         })}

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, LoaderCircle, LogIn } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -94,7 +94,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
       {errors.root?.message && (
         <Alert variant="destructive" role="alert">
           <AlertDescription>{errors.root.message}</AlertDescription>
@@ -109,7 +109,7 @@ export function LoginForm() {
           id="email"
           type="email"
           autoComplete="email"
-          placeholder="nome@agencia.com.br"
+          className="h-12 rounded-md px-3.5 text-sm"
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? "email-error" : undefined}
           disabled={isSubmitting}
@@ -131,8 +131,7 @@ export function LoginForm() {
             id="password"
             type={isPasswordVisible ? "text" : "password"}
             autoComplete="current-password"
-            placeholder="Digite sua senha"
-            className="pr-11"
+            className="h-12 rounded-md px-3.5 pr-11 text-sm"
             aria-invalid={Boolean(errors.password)}
             aria-describedby={errors.password ? "password-error" : undefined}
             disabled={isSubmitting}
@@ -163,12 +162,13 @@ export function LoginForm() {
       <TurnstileWidget
         onTokenChange={handleCaptchaTokenChange}
         resetKey={captchaResetKey}
+        theme="light"
       />
 
       <Button
         type="submit"
         size="lg"
-        className="mt-2 w-full"
+        className="mt-1 h-12 w-full rounded-md text-sm font-semibold shadow-none"
         disabled={isSubmitting || !captchaToken}
       >
         {isSubmitting ? (
@@ -177,10 +177,7 @@ export function LoginForm() {
             Entrando...
           </>
         ) : (
-          <>
-            <LogIn className="size-4" aria-hidden="true" />
-            Entrar
-          </>
+          <span>Entrar</span>
         )}
       </Button>
     </form>

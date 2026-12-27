@@ -1,5 +1,5 @@
-export const PRINT_COMPACT_PAGE_CAPACITY = 8;
-export const PRINT_CONTINUATION_PAGE_CAPACITY = 6;
+export const PRINT_COMPACT_PAGE_CAPACITY = 12;
+export const PRINT_CONTINUATION_PAGE_CAPACITY = 12;
 
 export function chunkPrintItems<T>(items: T[]): T[][] {
   if (items.length <= PRINT_COMPACT_PAGE_CAPACITY) return [items];

@@ -2,6 +2,7 @@ import "server-only";
 
 import { mapClientListItems } from "@/lib/clients/list";
 import { requireAuthenticatedClient } from "@/lib/supabase/auth";
+import { fetchAllRows } from "@/lib/data/pagination";
 import type {
   Client,
   ClientDetails,
@@ -12,15 +13,46 @@ import type { ClientMetricGroup } from "@/types/metric";
 
 export async function getClients(): Promise<ClientListItem[]> {
   const supabase = await requireAuthenticatedClient();
-  const { data, error } = await supabase
-    .from("clients")
-    .select("id, name, logo_url, website, is_active, client_platforms(count)")
-    .eq("is_active", true)
-    .order("name");
-
-  if (error) throw new Error(error.message);
+  const data = await fetchAllRows((from, to) =>
+    supabase
+      .from("clients")
+      .select("id, name, logo_url, website, is_active, client_platforms(count)", {
+        count: "exact",
+      })
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
 
   return mapClientListItems(data ?? []);
+}
+
+export async function getClientDeletionAdminState() {
+  const supabase = await requireAuthenticatedClient();
+  const { data: access, error: accessError } = await supabase
+    .from("user_access")
+    .select("role, is_active")
+    .maybeSingle();
+
+  const canDeleteClients =
+    !accessError && access?.is_active === true && access.role === "admin";
+  if (!canDeleteClients) {
+    return {
+      canDeleteClients: false,
+      pendingLogoCleanupJobs: [],
+      pendingLogoCleanupLookupFailed: false,
+    };
+  }
+
+  const { data: pendingLogoCleanupJobs, error: cleanupError } = await supabase.rpc(
+    "get_pending_client_logo_cleanup_jobs",
+  );
+
+  return {
+    canDeleteClients,
+    pendingLogoCleanupJobs: pendingLogoCleanupJobs ?? [],
+    pendingLogoCleanupLookupFailed: Boolean(cleanupError),
+  };
 }
 
 export async function getPlatforms(): Promise<Platform[]> {
@@ -119,11 +151,12 @@ export async function getActiveClientOptions() {
 
 export async function getAllClientOptions() {
   const supabase = await requireAuthenticatedClient();
-  const { data, error } = await supabase
-    .from("clients")
-    .select("id, name")
-    .order("name");
-
-  if (error) throw new Error(error.message);
-  return data ?? [];
+  return fetchAllRows((from, to) =>
+    supabase
+      .from("clients")
+      .select("id, name", { count: "exact" })
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
 }

@@ -29,6 +29,7 @@ describe("consolidated report model", () => {
         id: "consolidated-1",
         title: "Marketing",
         status: "draft",
+        clientId: "client-1",
         clientName: "IAG",
         clientLogoPath: "iag/logo.png",
         updatedAt: "2026-06-02T10:00:00.000Z",

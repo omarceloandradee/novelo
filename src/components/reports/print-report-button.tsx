@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 export function PrintReportButton({
-  variant = "outline",
+  variant = "default",
   printPath,
   label = "Exportar PDF",
 }: {

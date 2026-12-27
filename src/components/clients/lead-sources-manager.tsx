@@ -20,6 +20,8 @@ import {
   updateLeadSourceAction,
   updateLeadSourceMetricAction,
 } from "@/app/(dashboard)/clientes/actions";
+import { ActionButton } from "@/components/shared/action-button";
+import { IconBox } from "@/components/shared/product-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -199,13 +201,15 @@ export function LeadSourcesManager({
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <UsersRound className="size-5 text-primary" aria-hidden="true" />
-            <h2 className="text-lg font-semibold">Origens de Leads</h2>
+          <div className="flex items-start gap-3">
+            <IconBox icon={UsersRound} tone="lime" size="sm" />
+            <div>
+              <h2 className="text-lg font-semibold">Origens de Leads</h2>
+              <p className="text-sm text-muted-foreground">
+                Cadastre origens e suas métricas para acompanhamento nos relatórios deste cliente.
+              </p>
+            </div>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Cadastre origens e suas métricas para acompanhamento nos relatórios deste cliente.
-          </p>
         </div>
         <Button type="button" size="sm" onClick={openCreateGroupDialog}>
           <Plus aria-hidden="true" />
@@ -220,12 +224,12 @@ export function LeadSourcesManager({
       )}
 
       {sources.length ? (
-        <div className="space-y-4">
+        <div className="divide-y divide-border/70">
           {sources.map((group) => {
             return (
               <article
                 key={group.id}
-                className="rounded-2xl bg-surface-soft p-4 ring-1 ring-border/50"
+                className="py-5 first:pt-0"
               >
                 {/* Group Header */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border/40">
@@ -254,28 +258,24 @@ export function LeadSourcesManager({
                         )
                       }
                     />
-                    <Button
+                    <ActionButton
                       type="button"
-                      variant="ghost"
-                      size="icon-sm"
                       aria-label={`Editar ${group.name}`}
                       disabled={isPending}
                       onClick={() => openEditGroupDialog(group)}
                     >
                       <Pencil className="size-4" aria-hidden="true" />
-                    </Button>
+                    </ActionButton>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button
+                        <ActionButton
                           type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          className="text-destructive"
+                          tone="destructive"
                           aria-label={`Excluir ${group.name}`}
                           disabled={isPending}
                         >
                           <Trash2 className="size-4" aria-hidden="true" />
-                        </Button>
+                        </ActionButton>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
@@ -316,7 +316,7 @@ export function LeadSourcesManager({
 
                 {/* Metrics List inside Group */}
                 {group.metrics.length ? (
-                  <div className="mt-3 space-y-2">
+                  <div className="mt-3 space-y-1">
                     {group.metrics.map((metric) => {
                       const valueType = metric.value_type ?? "integer";
                       const direction = metric.performance_direction ?? "higher_is_better";
@@ -326,7 +326,7 @@ export function LeadSourcesManager({
                       return (
                         <div
                           key={metric.id}
-                          className="flex flex-col gap-2 rounded-xl bg-card p-3 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+                          className="flex flex-col gap-2 rounded-xl px-2 py-3 transition-colors duration-200 hover:bg-surface-soft focus-within:bg-surface-soft sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
@@ -360,28 +360,24 @@ export function LeadSourcesManager({
                                 )
                               }
                             />
-                            <Button
+                            <ActionButton
                               type="button"
-                              variant="ghost"
-                              size="icon-sm"
                               aria-label={`Editar ${metric.name}`}
                               disabled={isPending}
                               onClick={() => openEditMetricDialog(group, metric)}
                             >
                               <Pencil className="size-3.5" aria-hidden="true" />
-                            </Button>
+                            </ActionButton>
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button
+                                <ActionButton
                                   type="button"
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  className="text-destructive"
+                                  tone="destructive"
                                   aria-label={`Excluir ${metric.name}`}
                                   disabled={isPending}
                                 >
                                   <Trash2 className="size-3.5" aria-hidden="true" />
-                                </Button>
+                                </ActionButton>
                               </AlertDialogTrigger>
                               <AlertDialogContent>
                                 <AlertDialogHeader>
@@ -427,7 +423,7 @@ export function LeadSourcesManager({
           })}
         </div>
       ) : (
-        <div className="rounded-2xl bg-surface-soft p-8 text-center">
+        <div className="border-t border-border/70 py-8 text-center">
           <p className="font-medium">Nenhuma origem cadastrada</p>
           <p className="mt-1 text-sm text-muted-foreground">
             Adicione origens (ex: Kommo, WhatsApp) para organizar suas métricas de leads.

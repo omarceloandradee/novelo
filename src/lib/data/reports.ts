@@ -1,6 +1,7 @@
 import "server-only";
 
 import { requireAuthenticatedClient } from "@/lib/supabase/auth";
+import { fetchAllRows } from "@/lib/data/pagination";
 import { getClientLogoUrl } from "@/lib/clients/logo";
 import { buildReportDashboardData } from "@/lib/reports/dashboard";
 import { getPreviousReportPeriod } from "@/lib/reports/format";
@@ -21,41 +22,56 @@ export async function getReports(
   filters: ReportFilters = {},
 ): Promise<ReportListItem[]> {
   const supabase = await requireAuthenticatedClient();
-  let query = supabase
-    .from("reports")
-    .select(
-      "id, client_id, client_name_snapshot, client_logo_url_snapshot, period_start, status, created_at, report_platforms(report_metrics(value)), report_lead_sources(value), report_public_links(token, is_active, expires_at, revoked_at)",
-    )
-    .order("period_start", { ascending: false })
-    .order("created_at", { ascending: false });
+  const data = await fetchAllRows((from, to) => {
+    let query = supabase
+      .from("reports")
+      .select(
+        "id, client_id, client_name_snapshot, client_logo_url_snapshot, period_start, status, created_at, report_platforms(report_metrics!report_metrics_parent_platform_fkey(value)), report_lead_sources(value), report_public_links(token, is_active, expires_at, revoked_at)",
+        { count: "exact" },
+      )
+      .order("period_start", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id");
 
-  if (filters.clientId) query = query.eq("client_id", filters.clientId);
-  if (filters.status) query = query.eq("status", filters.status);
-  if (filters.year) {
-    query = query
-      .gte("period_start", `${filters.year}-01-01`)
-      .lte("period_start", `${filters.year}-12-31`);
-  }
+    if (filters.clientId) query = query.eq("client_id", filters.clientId);
+    if (filters.status) query = query.eq("status", filters.status);
+    if (filters.year) {
+      query = query
+        .gte("period_start", `${filters.year}-01-01`)
+        .lte("period_start", `${filters.year}-12-31`);
+    }
 
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
+    return query.range(from, to);
+  });
 
   return mapReportListItems(data ?? []);
 }
 
 export async function getReportYears() {
   const supabase = await requireAuthenticatedClient();
-  const { data, error } = await supabase
-    .from("reports")
-    .select("period_start")
-    .order("period_start", { ascending: false });
-
-  if (error) throw new Error(error.message);
+  const data = await fetchAllRows((from, to) =>
+    supabase
+      .from("reports")
+      .select("id, period_start", { count: "exact" })
+      .order("period_start", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
 
   const currentYear = new Date().getFullYear();
-  return [...new Set([currentYear, ...(data ?? []).map((row) => Number(row.period_start.slice(0, 4)))])]
+  return [...new Set([currentYear, ...data.map((row) => Number(row.period_start.slice(0, 4)))])]
     .filter(Number.isInteger)
     .toSorted((a, b) => b - a);
+}
+
+export async function getReportDeletionAdminState(): Promise<boolean> {
+  const supabase = await requireAuthenticatedClient();
+  const { data: access, error } = await supabase
+    .from("user_access")
+    .select("role, is_active")
+    .maybeSingle();
+
+  return !error && access?.is_active === true && access.role === "admin";
 }
 
 export async function getReport(id: string): Promise<ReportDetails | null> {
@@ -63,7 +79,7 @@ export async function getReport(id: string): Promise<ReportDetails | null> {
   const { data, error } = await supabase
     .from("reports")
     .select(
-      "*, report_platforms(*, report_metrics(*)), report_lead_sources(*, report_lead_source_metrics(*))",
+      "*, report_platforms(*, report_metrics!report_metrics_parent_platform_fkey(*)), report_lead_sources(*, report_lead_source_metrics!report_lead_source_metrics_parent_source_fkey(*))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -125,7 +141,7 @@ export async function getReportEditorData(
   let previousReportQuery = supabase
     .from("reports")
     .select(
-      "id, report_platforms(platform_slug, report_metrics(id, client_metric_id, slug, value)), report_lead_sources(slug, client_lead_source_id, report_lead_source_metrics(id, client_lead_source_metric_id, slug, value))",
+      "id, report_platforms(platform_slug, report_metrics!report_metrics_parent_platform_fkey(id, client_metric_id, slug, value)), report_lead_sources(slug, client_lead_source_id, report_lead_source_metrics!report_lead_source_metrics_parent_source_fkey(id, client_lead_source_metric_id, slug, value))",
     )
     .eq("client_id", report.client_id)
     .eq("period_start", previousPeriodStart);

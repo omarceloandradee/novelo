@@ -1,15 +1,15 @@
-import Image from "next/image";
-
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
 type ClientLogoProps = {
   name: string;
   url: string | null;
   className?: string;
+  framed?: boolean;
+  accentColor?: string;
 };
 
-export function ClientLogo({ name, url, className }: ClientLogoProps) {
+export function ClientLogo({ name, url, className, framed, accentColor }: ClientLogoProps) {
   const initials = name
     .split(/\s+/)
     .slice(0, 2)
@@ -18,21 +18,28 @@ export function ClientLogo({ name, url, className }: ClientLogoProps) {
     .toUpperCase();
 
   return (
-    <Avatar className={cn("size-12 overflow-hidden rounded-full border border-primary/10 bg-card shadow-sm", className)}>
+    <Avatar
+      className={cn(
+        "size-12 overflow-hidden rounded-full bg-card",
+        framed ? "client-logo-frame" : "border border-border",
+        className,
+      )}
+      style={accentColor ? { borderColor: accentColor } : undefined}
+    >
       {url ? (
-        <Image
+        <AvatarImage
           src={url}
           alt={`Logo de ${name}`}
-          width={96}
-          height={96}
-          className="size-full rounded-full object-contain p-1"
-          unoptimized={url.endsWith(".svg")}
+          width={128}
+          height={128}
+          loading="lazy"
+          decoding="async"
+          className="rounded-full object-contain p-1"
         />
-      ) : (
-        <AvatarFallback className="rounded-full bg-accent font-semibold text-accent-foreground">
-          {initials || "MP"}
-        </AvatarFallback>
-      )}
+      ) : null}
+      <AvatarFallback className="rounded-full bg-icon-neutral font-semibold text-icon-neutral-foreground">
+        {initials || "MP"}
+      </AvatarFallback>
     </Avatar>
   );
 }

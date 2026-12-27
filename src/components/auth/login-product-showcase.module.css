@@ -1,0 +1,112 @@
+.showcase {
+  --panel-inset: clamp(24px, 2.5vw, 48px);
+
+  box-sizing: border-box;
+  display: flex;
+  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--panel-inset);
+  background: var(--brand-black);
+  color: var(--brand-white);
+}
+
+.brand {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  flex: none;
+}
+
+.brandLogo {
+  display: block;
+  width: auto;
+  height: 32px;
+  max-width: min(100%, 180px);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+.composition {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding-block: clamp(12px, 2.2vh, 24px);
+  text-align: center;
+}
+
+.hero {
+  display: flex;
+  width: min(100%, 980px);
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 1.6vh, 16px);
+}
+
+.illustration {
+  display: block;
+  width: min(100%, 980px);
+  max-height: min(68dvh, 760px);
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+.statement {
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(26px, 2.3vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+@media (max-width: 1200px) and (min-width: 901px) {
+  .showcase {
+    --panel-inset: 24px;
+  }
+
+  .statement {
+    font-size: clamp(24px, 2.5vw, 28px);
+  }
+}
+
+@media (max-width: 900px) {
+  .showcase {
+    display: none;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 901px) {
+  .showcase {
+    --panel-inset: clamp(24px, 2.5vw, 36px);
+  }
+
+  .composition {
+    padding-block: 12px;
+  }
+
+  .hero {
+    gap: 10px;
+  }
+
+  .illustration {
+    max-height: min(54dvh, 330px);
+  }
+
+  .statement {
+    font-size: clamp(24px, 2.3vw, 28px);
+  }
+}
