@@ -13,9 +13,9 @@ insert into auth.users (id, email) values
   ('40000000-0000-4000-8000-000000000001', 'staff@example.invalid'),
   ('40000000-0000-4000-8000-000000000002', 'inactive@example.invalid'),
   ('40000000-0000-4000-8000-000000000003', 'unassigned@example.invalid');
-insert into public.user_access (user_id, is_active) values
-  ('40000000-0000-4000-8000-000000000001', true),
-  ('40000000-0000-4000-8000-000000000002', false);
+insert into public.user_access (user_id, role, is_active) values
+  ('40000000-0000-4000-8000-000000000001', 'admin', true),
+  ('40000000-0000-4000-8000-000000000002', 'member', false);
 
 select pg_temp.verify(not has_table_privilege('anon', 'public.reports', 'SELECT'), 'anon cannot read reports');
 select pg_temp.verify(not has_table_privilege('authenticated', 'public.consolidated_reports', 'UPDATE'), 'snapshot is not directly writable');
@@ -149,8 +149,14 @@ begin
   cid := public.create_consolidated_report_draft(v_client_id, 'Dois meses', array[first_month, second_month]);
   perform public.update_consolidated_report_draft(cid, 'Dois meses atualizados', array[first_month, second_month]);
   draft_to_delete := public.create_consolidated_report_draft(v_client_id, 'Rascunho descartável', array[first_month, second_month]);
-  delete from public.consolidated_reports where id = draft_to_delete;
-  perform pg_temp.verify(not exists (select 1 from public.consolidated_report_items where consolidated_report_id = draft_to_delete), 'existing draft deletion cascades');
+  begin
+    delete from public.consolidated_reports where id = draft_to_delete;
+    raise exception 'direct consolidated draft deletion should have been denied';
+  exception when insufficient_privilege then null;
+  end;
+  perform public.delete_report_if_eligible('consolidated', draft_to_delete);
+  perform pg_temp.verify(not exists (select 1 from public.consolidated_reports where id = draft_to_delete), 'eligible consolidated draft deletion succeeds through RPC');
+  perform pg_temp.verify(not exists (select 1 from public.consolidated_report_items where consolidated_report_id = draft_to_delete), 'eligible draft deletion cascades');
   perform set_config('phase04.cid', cid::text, true);
 end;
 $$;
