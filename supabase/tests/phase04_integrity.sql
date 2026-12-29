@@ -177,8 +177,27 @@ set local role authenticated;
 update public.reports set allow_unpublished_previous_comparison = true
 where id = current_setting('phase04.first_month')::uuid;
 select set_config('phase04.consolidated_token', public.publish_consolidated_report(current_setting('phase04.cid')::uuid, repeat('x', 43)) ->> 'token', true);
-delete from public.consolidated_reports where id = current_setting('phase04.cid')::uuid;
-select pg_temp.verify(exists (select 1 from public.consolidated_reports where id = current_setting('phase04.cid')::uuid and status = 'published'), 'published consolidated cannot be deleted directly');
+do $$
+declare
+  published_id constant uuid := current_setting('phase04.cid')::uuid;
+begin
+  begin
+    delete from public.consolidated_reports where id = published_id;
+    raise exception 'direct published consolidated deletion should have been denied';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.delete_report_if_eligible('consolidated', published_id);
+    raise exception 'published consolidated deletion through RPC should have been denied';
+  exception when raise_exception then
+    if sqlerrm <> 'consolidated_report_published_protected' then raise; end if;
+  end;
+  perform pg_temp.verify(exists (
+    select 1 from public.consolidated_reports
+    where id = published_id and status = 'published'
+  ), 'published consolidated remains protected');
+end;
+$$;
 
 set local role anon;
 do $$
