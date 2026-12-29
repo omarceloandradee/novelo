@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { chromium } from "playwright";
 
 const [, , statusFile, container, structuralFlag, mode, application] = process.argv;
 const structural = structuralFlag === "true";
@@ -21,6 +22,10 @@ assert.match(container, /^supabase_db_novelo-ci-[a-z0-9]+$/);
 const key = status.ANON_KEY ?? status.PUBLISHABLE_KEY;
 const adminKey = status.SERVICE_ROLE_KEY ?? status.SECRET_KEY;
 assert.ok(key && adminKey, "The local CLI must provide test keys");
+const turnstileToken = process.env.NOVELO_CI_CAPTCHA_MODE === "always-pass"
+  ? "XXXX.DUMMY.TOKEN.XXXX"
+  : undefined;
+const turnstileSiteKey = "1x00000000000000000000AA";
 
 function loopbackFetch(input, options) {
   const url = new URL(input instanceof Request ? input.url : input);
@@ -53,7 +58,8 @@ async function signIn(state) {
   const { user } = ok(await admin.auth.admin.createUser({ email, password, email_confirm: true }), "Seed Auth user");
   assert.match(user.id, /^[0-9a-f-]{36}$/);
   if (state !== "unassigned") {
-    sql(`insert into public.user_access (user_id, is_active) values ('${user.id}', ${state === "active"});`);
+    const role = state === "active" ? "admin" : "member";
+    sql(`insert into public.user_access (user_id, role, is_active) values ('${user.id}', '${role}', ${state === "active"});`);
   }
 
   const cookies = new Map();
@@ -66,12 +72,16 @@ async function signIn(state) {
       },
     },
   });
-  const auth = ok(await client.auth.signInWithPassword({ email, password }), `Password sign-in for ${state}`);
+  const auth = ok(await client.auth.signInWithPassword({
+    email,
+    password,
+    ...(turnstileToken ? { options: { captchaToken: turnstileToken } } : {}),
+  }), `Password sign-in for ${state}`);
   assert.equal(auth.user.id, user.id);
   const cookie = [...cookies.values()].filter(({ value }) => value)
     .map(({ name, value }) => `${name}=${encodeURIComponent(value)}`).join("; ");
   assert.ok(cookie.length > 0, "Auth produced a session cookie");
-  return { client, cookie };
+  return { client, cookie, userId: user.id };
 }
 
 function details(id, name, slug, logo = null) {
@@ -88,7 +98,7 @@ async function smokeApplication(active, inactive, monthlyId, consolidatedId, mon
     ...process.env,
     NEXT_PUBLIC_SUPABASE_URL: api.origin,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY: "novelo-ci-smoke-only",
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: turnstileSiteKey,
     NEXT_TELEMETRY_DISABLED: "1",
   };
   execFileSync(process.execPath, [next, "build"], { cwd: application, env, stdio: "inherit" });
@@ -139,12 +149,153 @@ async function smokeApplication(active, inactive, monthlyId, consolidatedId, mon
       assert.doesNotMatch(body, /Este link não está disponível/);
       assert.match(body, marker);
     }
+
+    if (mode === "clean" && structural) {
+      await smokePendingLogoCleanupRetry(active, origin);
+    }
   } finally {
     if (server.exitCode === null) server.kill("SIGTERM");
     await Promise.race([closed, delay(5_000, null, { ref: false })]);
     if (server.exitCode === null && server.signalCode === null) server.kill("SIGKILL");
     await closed;
   }
+}
+
+async function smokePendingLogoCleanupRetry(active, origin) {
+  const fixtureClientId = randomUUID();
+  const logoPath = `${fixtureClientId}/logo-retry-ci.png`;
+  const policy = "ci_block_one_logo_cleanup_fixture";
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2XcAAAAASUVORK5CYII=", "base64");
+  const storage = active.client.storage.from("client-logos");
+  let jobId;
+
+  try {
+    const pendingBefore = ok(
+      await active.client.rpc("get_pending_client_logo_cleanup_jobs"),
+      "Check disposable pending logo jobs before E2E fixture",
+    );
+    assert.deepEqual(pendingBefore, [], "The disposable stack must start this E2E with an empty logo cleanup queue");
+
+    ok(await storage.upload(logoPath, png, { contentType: "image/png" }), "Upload retry fixture logo");
+    ok(await active.client.rpc("save_client_details", {
+      p_client_id: fixtureClientId,
+      p_create: true,
+      p_name: "Cliente CI retry de logo",
+      p_slug_base: `cliente-ci-retry-${fixtureClientId}`,
+      p_website: null,
+      p_primary_color: null,
+      p_is_active: true,
+      p_platform_ids: [],
+      p_new_logo_path: logoPath,
+      p_remove_logo: false,
+    }), "Create retry fixture client");
+
+    const deletion = ok(await active.client.rpc("delete_client_if_eligible", {
+      p_client_id: fixtureClientId,
+    }), "Create pending cleanup job through authenticated deletion RPC");
+    assert.equal(deletion.length, 1);
+    assert.equal(deletion[0].deletion_status, "deleted");
+    assert.equal(deletion[0].object_path, logoPath);
+    jobId = deletion[0].cleanup_job_id;
+    assert.match(jobId, /^[0-9a-f-]{36}$/);
+    assertLogoDeletionAudit(fixtureClientId, active.userId);
+    assert.deepEqual(readLogoCleanupJob(jobId), {
+      attempts: 0,
+      completed_at: null,
+      last_error_code: null,
+    });
+
+    sql(`create policy "${policy}" on storage.objects as restrictive for delete to authenticated using (bucket_id <> 'client-logos' or name <> '${logoPath}');`);
+
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const context = await browser.newContext();
+      const cookies = active.cookie.split(/;\s*/).map((pair) => {
+        const separator = pair.indexOf("=");
+        assert.ok(separator > 0, "The synthetic Supabase session cookie is valid");
+        return {
+          name: pair.slice(0, separator),
+          value: pair.slice(separator + 1),
+          url: origin,
+        };
+      });
+      await context.addCookies(cookies);
+      const page = await context.newPage();
+      let nextActionRequests = 0;
+      page.on("request", (request) => {
+        if (request.method() === "POST" && request.headers()["next-action"]) {
+          nextActionRequests += 1;
+        }
+      });
+
+      await page.goto(new URL("/clientes", origin).href);
+      assert.equal(new URL(page.url()).pathname, "/clientes", "The normal admin Auth session opens the client page");
+      const notice = page.locator("section[role=status]").filter({ hasText: /limpeza no Storage/ });
+      await notice.waitFor({ state: "visible" });
+      const retryButton = page.getByRole("button", { name: "Tentar limpeza novamente", exact: true });
+
+      await retryButton.click();
+      await notice.getByText(/Ainda h/, { exact: false }).waitFor({ state: "visible" });
+      assert.equal(nextActionRequests, 1, "The first retry click must send a Next-Action request");
+      assert.deepEqual(readLogoCleanupJob(jobId), {
+        attempts: 1,
+        completed_at: null,
+        last_error_code: "storage_unavailable",
+      });
+      assertLogoDeletionAudit(fixtureClientId, active.userId);
+      const blockedObject = await storage.download(logoPath);
+      assert.ok(!blockedObject.error && blockedObject.data.size > 0, "The restrictive policy must preserve the fixture object");
+
+      sql(`drop policy "${policy}" on storage.objects;`);
+      await retryButton.click();
+      await notice.waitFor({ state: "hidden" });
+      assert.equal(nextActionRequests, 2, "The second retry click must send a second Next-Action request");
+      const completed = readLogoCleanupJob(jobId);
+      assert.equal(completed.attempts, 2);
+      assert.ok(completed.completed_at, "The second retry completes the cleanup job");
+      assert.equal(completed.last_error_code, null);
+      assertLogoDeletionAudit(fixtureClientId, active.userId);
+      const removedObject = await storage.exists(logoPath);
+      assert.equal(removedObject.data, false, "The successful retry removes the fixture object");
+      assert.ok(
+        !removedObject.error || [400, 404].includes(removedObject.error.status ?? 0),
+        "The Storage verification may only report the expected not-found status",
+      );
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    const cleanupErrors = [];
+    try {
+      sql(`drop policy if exists "${policy}" on storage.objects;`);
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+    try {
+      // Remove any row reference and job first; the Storage guard rejects referenced objects.
+      // Delete the job by its unique fixture path so this also works before jobId is assigned.
+      sql(`delete from public.clients where id = '${fixtureClientId}'; delete from private.client_logo_cleanup_jobs where object_path = '${logoPath}';`);
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+    try {
+      const removal = await admin.storage.from("client-logos").remove([logoPath]);
+      if (removal.error) cleanupErrors.push(new Error("Could not remove the disposable logo object"));
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+    if (cleanupErrors.length > 0) {
+      throw new AggregateError(cleanupErrors, "Could not completely clean the disposable logo retry fixture");
+    }
+  }
+}
+
+function readLogoCleanupJob(jobId) {
+  return JSON.parse(sql(`select json_build_object('attempts', attempts, 'completed_at', completed_at, 'last_error_code', last_error_code) from private.client_logo_cleanup_jobs where id = '${jobId}';`));
+}
+
+function assertLogoDeletionAudit(clientId, actorId) {
+  assert.equal(sql(`select count(*) from private.report_deletion_audit where actor_user_id = '${actorId}' and operation = 'delete' and record_type = 'client' and record_id = '${clientId}' and client_id = '${clientId}';`), "1", "The fixture deletion must create one audit row and retries must not duplicate it");
 }
 
 async function run() {

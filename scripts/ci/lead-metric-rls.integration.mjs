@@ -117,10 +117,10 @@ async function identity(role, active = true, verifyCaptcha = false) {
   return { role, client, userId: created.user.id };
 }
 
-async function fixture(label, reportActor) {
+async function fixture(label, setupAdmin) {
   const clientId = randomUUID();
   const slug = `lead-metric-${clientId}`;
-  ok(await root.from("clients").insert({
+  ok(await setupAdmin.client.from("clients").insert({
     id: clientId,
     name: `Synthetic lead metric ${label}`,
     slug,
@@ -129,7 +129,7 @@ async function fixture(label, reportActor) {
   clients.push(clientId);
 
   const clientSourceId = randomUUID();
-  ok(await root.from("client_lead_sources").insert({
+  ok(await setupAdmin.client.from("client_lead_sources").insert({
     id: clientSourceId,
     client_id: clientId,
     name: `Synthetic source ${label}`,
@@ -138,7 +138,7 @@ async function fixture(label, reportActor) {
   }), "Create synthetic client lead source");
 
   const configuredMetricId = randomUUID();
-  ok(await root.from("client_lead_source_metrics").insert({
+  ok(await setupAdmin.client.from("client_lead_source_metrics").insert({
     id: configuredMetricId,
     client_lead_source_id: clientSourceId,
     name: `Configured leads ${label}`,
@@ -147,7 +147,7 @@ async function fixture(label, reportActor) {
   }), "Create synthetic configured lead metric");
 
   if (!platformChoices) {
-    platformChoices = ok(await root.from("platforms")
+    platformChoices = ok(await setupAdmin.client.from("platforms")
       .select("id, name, category")
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
@@ -157,14 +157,14 @@ async function fixture(label, reportActor) {
   const platform = platformChoices[platformChoiceIndex % platformChoices.length];
   platformChoiceIndex += 1;
   const clientPlatformId = randomUUID();
-  ok(await root.from("client_platforms").insert({
+  ok(await setupAdmin.client.from("client_platforms").insert({
     id: clientPlatformId,
     client_id: clientId,
     platform_id: platform.id,
     is_active: true,
   }), "Create synthetic client platform");
   const configuredPlatformMetricId = randomUUID();
-  ok(await root.from("client_metrics").insert({
+  ok(await setupAdmin.client.from("client_metrics").insert({
     id: configuredPlatformMetricId,
     client_platform_id: clientPlatformId,
     name: `Configured platform metric ${label}`,
@@ -176,27 +176,27 @@ async function fixture(label, reportActor) {
     is_active: true,
   }), "Create synthetic platform metric");
 
-  const reportId = ok(await reportActor.rpc("create_monthly_report", {
+  const reportId = ok(await setupAdmin.client.rpc("create_monthly_report", {
     p_client_id: clientId,
     p_period_start: "2048-01-01",
   }), "Create synthetic monthly report");
   reports.push(reportId);
-  const reportSource = ok(await root.from("report_lead_sources")
+  const reportSource = ok(await setupAdmin.client.from("report_lead_sources")
     .select("id, client_lead_source_id")
     .eq("report_id", reportId)
     .eq("client_lead_source_id", clientSourceId)
     .single(), "Read synthetic report lead source");
-  const reportPlatform = ok(await root.from("report_platforms")
+  const reportPlatform = ok(await setupAdmin.client.from("report_platforms")
     .select("id, client_platform_id, platform_id")
     .eq("report_id", reportId)
     .eq("client_platform_id", clientPlatformId)
     .single(), "Read synthetic report platform");
-  const reportMetric = ok(await root.from("report_lead_source_metrics")
+  const reportMetric = ok(await setupAdmin.client.from("report_lead_source_metrics")
     .select("id, client_lead_source_metric_id, name, slug, value")
     .eq("report_lead_source_id", reportSource.id)
     .eq("client_lead_source_metric_id", configuredMetricId)
     .single(), "Read synthetic report lead metric");
-  const reportPlatformMetric = ok(await root.from("report_metrics")
+  const reportPlatformMetric = ok(await setupAdmin.client.from("report_metrics")
     .select("id, client_metric_id, name, value")
     .eq("report_platform_id", reportPlatform.id)
     .eq("client_metric_id", configuredPlatformMetricId)
@@ -403,7 +403,7 @@ async function assertCrossClientProtection(admin, first, second) {
 
 async function assertOwnershipRace(admin, first, second) {
   const raceSourceId = randomUUID();
-  ok(await root.from("client_lead_sources").insert({
+  ok(await admin.client.from("client_lead_sources").insert({
     id: raceSourceId,
     client_id: first.clientId,
     name: "Synthetic ownership race source",
@@ -487,7 +487,7 @@ async function assertNullAndSetNull(admin, target) {
   assert.equal(unlinked.value, 0, "An explicit zero remains distinct and intact.");
 
   const removableConfig = configMetricRow(target);
-  ok(await root.from("client_lead_source_metrics").insert(removableConfig), "Create config metric for SET NULL test");
+  ok(await admin.client.from("client_lead_source_metrics").insert(removableConfig), "Create config metric for SET NULL test");
   const linkedSnapshot = ok(await admin.client.from("report_lead_source_metrics").insert({
     id: randomUUID(),
     report_lead_source_id: target.reportSourceId,
@@ -523,7 +523,7 @@ async function assertNullAndSetNull(admin, target) {
   });
 
   const platformCascadeConfigId = randomUUID();
-  ok(await root.from("client_metrics").insert({
+  ok(await admin.client.from("client_metrics").insert({
     id: platformCascadeConfigId,
     client_platform_id: target.clientPlatformId,
     name: "Platform deletion snapshot metric",
@@ -563,7 +563,7 @@ async function assertNullAndSetNull(admin, target) {
   });
 
   const sourceMetricId = randomUUID();
-  ok(await root.from("client_lead_source_metrics").insert({
+  ok(await admin.client.from("client_lead_source_metrics").insert({
     id: sourceMetricId,
     client_lead_source_id: target.clientSourceId,
     name: "Source deletion preservation metric",
@@ -622,7 +622,7 @@ async function main() {
   const unassigned = await identity("unassigned");
   const targets = new Map();
   for (const actor of [admin, member, inactive, unassigned]) {
-    targets.set(actor.role === "unassigned" ? "unassigned" : actor.userId, await fixture(actor.role, admin.client));
+    targets.set(actor.role === "unassigned" ? "unassigned" : actor.userId, await fixture(actor.role, admin));
   }
 
   await assertCrudForActive(admin, targets.get(admin.userId));
