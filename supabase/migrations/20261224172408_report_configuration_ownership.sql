@@ -235,13 +235,6 @@ alter table public.report_metrics
     references public.report_platforms (id, client_id)
     on update cascade
     on delete cascade,
-  -- The deferred NO ACTION key validates the copied nullable snapshot link
-  -- without creating a second delete-cascade path.
-  add constraint report_metrics_parent_platform_snapshot_fkey
-    foreign key (report_platform_id, client_platform_id)
-    references public.report_platforms (id, client_platform_id)
-    on update cascade
-    deferrable initially deferred,
   add constraint report_metrics_client_metric_platform_fkey
     foreign key (client_metric_id, client_platform_id)
     references public.client_metrics (id, client_platform_id)
@@ -269,13 +262,6 @@ alter table public.report_lead_source_metrics
     references public.report_lead_sources (id, client_id)
     on update cascade
     on delete cascade,
-  -- The deferred NO ACTION key validates the copied nullable source link
-  -- without creating a second delete-cascade path.
-  add constraint report_lead_source_metrics_parent_source_snapshot_fkey
-    foreign key (report_lead_source_id, client_lead_source_id)
-    references public.report_lead_sources (id, client_lead_source_id)
-    on update cascade
-    deferrable initially deferred,
   add constraint report_lead_source_metrics_client_metric_source_fkey
     foreign key (client_lead_source_metric_id, client_lead_source_id)
     references public.client_lead_source_metrics (id, client_lead_source_id)
@@ -361,6 +347,62 @@ create trigger report_lead_source_metrics_sync_client_source
 before insert or update of report_lead_source_id, client_id, client_lead_source_id,
   client_lead_source_metric_id on public.report_lead_source_metrics
 for each row execute function private.sync_report_configuration_owner();
+
+-- Keep copied configuration references synchronized when the parent snapshot
+-- is detached or moved. These triggers clear only the optional configuration
+-- pointer and preserve all report snapshot values. Using a single FK from each
+-- metric table to its parent also keeps legacy PostgREST embeds unambiguous.
+create function private.sync_report_platform_metric_configuration()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.client_platform_id is distinct from old.client_platform_id then
+    update public.report_metrics as report_metrics
+    set client_platform_id = new.client_platform_id,
+        client_metric_id = null
+    where report_metrics.report_platform_id = new.id;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.sync_report_platform_metric_configuration()
+  from public, anon, authenticated;
+
+create trigger report_platforms_sync_metric_configuration
+after update of client_platform_id on public.report_platforms
+for each row
+when (old.client_platform_id is distinct from new.client_platform_id)
+execute function private.sync_report_platform_metric_configuration();
+
+create function private.sync_report_lead_source_metric_configuration()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.client_lead_source_id is distinct from old.client_lead_source_id then
+    update public.report_lead_source_metrics as report_lead_source_metrics
+    set client_lead_source_id = new.client_lead_source_id,
+        client_lead_source_metric_id = null
+    where report_lead_source_metrics.report_lead_source_id = new.id;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.sync_report_lead_source_metric_configuration()
+  from public, anon, authenticated;
+
+create trigger report_lead_sources_sync_metric_configuration
+after update of client_lead_source_id on public.report_lead_sources
+for each row
+when (old.client_lead_source_id is distinct from new.client_lead_source_id)
+execute function private.sync_report_lead_source_metric_configuration();
 
 -- Follow the existing active-app-user authorization helper. Separate policies
 -- make each granted operation explicit; anon has no table privileges or policy.

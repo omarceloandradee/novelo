@@ -147,7 +147,8 @@ async function smokeApplication(active, inactive, monthlyId, consolidatedId, mon
       assert.equal(response.status, 200, `Expected success for route ${path.split("/")[1]}`);
       const body = await response.text();
       assert.doesNotMatch(body, /Este link não está disponível/);
-      assert.match(body, marker);
+      const title = body.match(/<title>(.*?)<\/title>/i)?.[1] ?? "(missing title)";
+      assert.ok(marker.test(body), `Route ${path} rendered title ${title} but not marker ${marker}`);
     }
 
     if (mode === "clean" && structural) {

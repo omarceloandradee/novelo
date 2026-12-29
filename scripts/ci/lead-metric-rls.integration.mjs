@@ -241,6 +241,19 @@ function reportMetricRow(target, suffix = randomUUID()) {
   };
 }
 
+async function assertLegacyPostgrestEmbeds(admin, target) {
+  const result = await admin.client.from("reports")
+    .select("*, report_platforms(*, report_metrics(*)), report_lead_sources(*, report_lead_source_metrics(*))")
+    .eq("id", target.reportId)
+    .single();
+  const report = ok(result, "Verify legacy PostgREST report embeds remain unambiguous");
+  assert.equal(report.report_platforms.length, 1);
+  assert.equal(report.report_lead_sources.length, 1);
+  assert.equal(report.report_platforms[0].report_metrics.length > 0, true);
+  assert.equal(report.report_lead_sources[0].report_lead_source_metrics.length > 0, true);
+  console.log("PASS: legacy nested report embeds remain compatible after ownership hardening");
+}
+
 async function assertVisible(client, table, id, expected) {
   const result = await client.from(table).select("id").eq("id", id);
   if (expected) assert.equal(ok(result, `SELECT ${table}`).length, 1, `${table} row should be visible to active app users.`);
@@ -605,10 +618,11 @@ async function assertNullAndSetNull(admin, target) {
   ok(await admin.client.from("client_lead_sources").delete().eq("id", target.clientSourceId), "Delete synthetic lead source configuration");
   const [sourceAfter, metricAfter] = await Promise.all([
     admin.client.from("report_lead_sources").select("client_lead_source_id").eq("id", target.reportSourceId).single(),
-    admin.client.from("report_lead_source_metrics").select("client_lead_source_metric_id, name, value").eq("id", sourceSnapshot.id).single(),
+    admin.client.from("report_lead_source_metrics").select("client_lead_source_id, client_lead_source_metric_id, name, value").eq("id", sourceSnapshot.id).single(),
   ]);
   assert.equal(ok(sourceAfter, "Preserved report source after configuration deletion").client_lead_source_id, null);
   const preservedMetric = ok(metricAfter, "Preserved report metric after source deletion");
+  assert.equal(preservedMetric.client_lead_source_id, null);
   assert.equal(preservedMetric.client_lead_source_metric_id, null);
   assert.deepEqual({ name: preservedMetric.name, value: preservedMetric.value }, { name: "Source deletion snapshot", value: 0 });
   console.log("PASS: deleting synthetic client platform/metric and lead source/metric configurations preserves copied snapshot values and explicit zeroes");
@@ -649,6 +663,8 @@ async function main() {
   for (const actor of [admin, member, inactive, unassigned]) {
     targets.set(actor.role === "unassigned" ? "unassigned" : actor.userId, await fixture(actor.role, admin));
   }
+
+  await assertLegacyPostgrestEmbeds(admin, targets.get(admin.userId));
 
   await assertCrudForActive(admin, targets.get(admin.userId));
   await assertCrudForActive(member, targets.get(member.userId));
