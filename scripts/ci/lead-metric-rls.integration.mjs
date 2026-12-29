@@ -266,7 +266,7 @@ async function assertCrudForActive(identityValue, target) {
   ok(await identityValue.client.from("client_lead_source_metrics")
     .delete()
     .eq("id", configInserted.id), `${identityValue.role} DELETE client metric`);
-  assert.equal(ok(await root.from("client_lead_source_metrics").select("id").eq("id", configInserted.id), "Verify client metric delete").length, 0);
+  assert.equal(ok(await identityValue.client.from("client_lead_source_metrics").select("id").eq("id", configInserted.id), "Verify client metric delete").length, 0);
 
   const reportInserted = ok(await identityValue.client.from("report_lead_source_metrics")
     .insert(reportMetricRow(target))
@@ -283,10 +283,10 @@ async function assertCrudForActive(identityValue, target) {
   ok(await identityValue.client.from("report_lead_source_metrics")
     .delete()
     .eq("id", reportInserted.id), `${identityValue.role} DELETE report metric`);
-  assert.equal(ok(await root.from("report_lead_source_metrics").select("id").eq("id", reportInserted.id), "Verify report metric delete").length, 0);
+  assert.equal(ok(await identityValue.client.from("report_lead_source_metrics").select("id").eq("id", reportInserted.id), "Verify report metric delete").length, 0);
 }
 
-async function assertCrudDenied(identityValue, target, label) {
+async function assertCrudDenied(identityValue, target, label, verificationAdmin) {
   for (const [table, id] of [
     ["client_lead_source_metrics", target.configuredMetricId],
     ["report_lead_source_metrics", target.reportMetricId],
@@ -294,22 +294,46 @@ async function assertCrudDenied(identityValue, target, label) {
     await assertVisible(identityValue.client, table, id, false);
     const row = table === "client_lead_source_metrics" ? configMetricRow(target) : reportMetricRow(target);
     const insert = await identityValue.client.from(table).insert(row).select("id");
-    assert.ok(insert.error, `${label} INSERT into ${table} must be denied by RLS.`);
+    assert.ok(insert.error, `${label} INSERT into ${table} must be denied by authorization/access controls.`);
+    const deniedInsert = ok(await verificationAdmin.client.from(table)
+      .select("id")
+      .eq("id", row.id)
+      .maybeSingle(), `Verify denied ${table} INSERT`);
+    assert.equal(deniedInsert, null, `${label} must not create the denied ${table} row.`);
+
+    const originalColumns = table === "client_lead_source_metrics"
+      ? "id, name, slug, is_active"
+      : "id, name, slug, value";
+    const original = ok(await verificationAdmin.client.from(table)
+      .select(originalColumns)
+      .eq("id", id)
+      .single(), `Read original ${table} fixture`);
 
     const update = await identityValue.client.from(table)
       .update({ name: `Unauthorized update ${label}` })
       .eq("id", id)
       .select("id");
     assert.ok(update.error || update.data.length === 0, `${label} UPDATE must not affect ${table}.`);
+    const afterUpdate = ok(await verificationAdmin.client.from(table)
+      .select(originalColumns)
+      .eq("id", id)
+      .single(), `Verify denied ${table} UPDATE`);
+    assert.deepEqual(afterUpdate, original, `${label} UPDATE must preserve the original ${table} values.`);
 
     const remove = await identityValue.client.from(table).delete().eq("id", id).select("id");
     assert.ok(remove.error || remove.data.length === 0, `${label} DELETE must not affect ${table}.`);
-    assert.equal(ok(await root.from(table).select("id").eq("id", id), `Verify denied ${table} mutation`).length, 1,
-      `${label} must not mutate the hidden ${table} row.`);
+    const afterDelete = ok(await verificationAdmin.client.from(table)
+      .select(originalColumns)
+      .eq("id", id)
+      .single(), `Verify denied ${table} DELETE`);
+    assert.deepEqual(afterDelete, original, `${label} DELETE must preserve the original ${table} values.`);
   }
 }
 
 async function assertCrossClientProtection(admin, first, second) {
+  assert.equal(sql("select has_table_privilege('authenticated', 'public.report_platforms', 'UPDATE');"), "f",
+    "The authenticated role must not receive direct UPDATE on report_platforms.");
+
   const badPlatform = await admin.client.from("report_platforms").insert({
     id: randomUUID(),
     report_id: first.reportId,
@@ -359,7 +383,7 @@ async function assertCrossClientProtection(admin, first, second) {
     .update({ client_platform_id: second.clientPlatformId })
     .eq("id", first.reportPlatformId)
     .select("id");
-  assert.ok(badPlatformUpdate.error, "Updating a report platform to another client must be rejected.");
+  assert.ok(badPlatformUpdate.error, "Direct report_platforms UPDATE must be denied by the minimum privilege grants.");
 
   const badSourceUpdate = await admin.client.from("report_lead_sources")
     .update({ client_lead_source_id: second.clientSourceId })
@@ -398,7 +422,8 @@ async function assertCrossClientProtection(admin, first, second) {
     .eq("id", first.configuredMetricId)
     .select("id");
   assert.ok(badLeadMetricReparent.error, "Reparenting a lead metric referenced by report snapshots must be rejected.");
-  console.log("PASS: cross-client source and metric references are rejected on INSERT and UPDATE");
+  console.log("PASS: ownership checks rejected invalid cross-client references; UPDATE trigger paths were exercised only on tables granting authenticated UPDATE.");
+  console.log("PASS: report_platforms UPDATE was blocked because authenticated has no UPDATE grant.");
 }
 
 async function assertOwnershipRace(admin, first, second) {
@@ -429,11 +454,11 @@ async function assertOwnershipRace(admin, first, second) {
       .select("id, client_id, client_lead_source_id"),
   ]);
 
-  const owner = ok(await root.from("client_lead_sources")
+  const owner = ok(await admin.client.from("client_lead_sources")
     .select("client_id")
     .eq("id", raceSourceId)
     .single(), "Read owner after concurrent source update");
-  const linkResult = await root.from("report_lead_sources")
+  const linkResult = await admin.client.from("report_lead_sources")
     .select("id, client_id, client_lead_source_id")
     .eq("id", raceReportSourceId)
     .maybeSingle();
@@ -497,7 +522,7 @@ async function assertNullAndSetNull(admin, target) {
     value: 42,
   }).select("id").single(), "Insert report snapshot tied to configuration");
   ok(await admin.client.from("client_lead_source_metrics").delete().eq("id", removableConfig.id), "Delete synthetic configuration metric");
-  const preserved = ok(await root.from("report_lead_source_metrics")
+  const preserved = ok(await admin.client.from("report_lead_source_metrics")
     .select("client_lead_source_metric_id, name, value")
     .eq("id", linkedSnapshot.id)
     .single(), "Read snapshot after configuration deletion");
@@ -512,7 +537,7 @@ async function assertNullAndSetNull(admin, target) {
   ok(await admin.client.from("client_metrics")
     .delete()
     .eq("id", target.configuredPlatformMetricId), "Delete synthetic platform metric configuration");
-  const platformSnapshot = ok(await root.from("report_metrics")
+  const platformSnapshot = ok(await admin.client.from("report_metrics")
     .select("client_metric_id, name, value")
     .eq("id", target.reportPlatformMetricId)
     .single(), "Read report metric after configured metric deletion");
@@ -548,8 +573,8 @@ async function assertNullAndSetNull(admin, target) {
   }).select("id").single(), "Create report metric before platform deletion");
   ok(await admin.client.from("client_platforms").delete().eq("id", target.clientPlatformId), "Delete synthetic client platform configuration");
   const [platformAfter, platformMetricAfter] = await Promise.all([
-    root.from("report_platforms").select("client_platform_id, platform_name").eq("id", target.reportPlatformId).single(),
-    root.from("report_metrics").select("client_platform_id, client_metric_id, name, value").eq("id", platformCascadeSnapshot.id).single(),
+    admin.client.from("report_platforms").select("client_platform_id, platform_name").eq("id", target.reportPlatformId).single(),
+    admin.client.from("report_metrics").select("client_platform_id, client_metric_id, name, value").eq("id", platformCascadeSnapshot.id).single(),
   ]);
   const preservedPlatform = ok(platformAfter, "Preserved report platform after configuration deletion");
   const preservedPlatformMetric = ok(platformMetricAfter, "Preserved report metric after platform deletion");
@@ -579,8 +604,8 @@ async function assertNullAndSetNull(admin, target) {
   }).select("id").single(), "Create report metric before source deletion");
   ok(await admin.client.from("client_lead_sources").delete().eq("id", target.clientSourceId), "Delete synthetic lead source configuration");
   const [sourceAfter, metricAfter] = await Promise.all([
-    root.from("report_lead_sources").select("client_lead_source_id").eq("id", target.reportSourceId).single(),
-    root.from("report_lead_source_metrics").select("client_lead_source_metric_id, name, value").eq("id", sourceSnapshot.id).single(),
+    admin.client.from("report_lead_sources").select("client_lead_source_id").eq("id", target.reportSourceId).single(),
+    admin.client.from("report_lead_source_metrics").select("client_lead_source_metric_id, name, value").eq("id", sourceSnapshot.id).single(),
   ]);
   assert.equal(ok(sourceAfter, "Preserved report source after configuration deletion").client_lead_source_id, null);
   const preservedMetric = ok(metricAfter, "Preserved report metric after source deletion");
@@ -629,9 +654,9 @@ async function main() {
   await assertCrudForActive(member, targets.get(member.userId));
   console.log("PASS: active admin and member have expected Data API CRUD on both lead metric tables");
 
-  await assertCrudDenied(inactive, targets.get(inactive.userId), "inactive app user");
-  await assertCrudDenied(unassigned, targets.get("unassigned"), "authenticated user without app access");
-  await assertCrudDenied({ role: "anonymous", client: anonymous }, targets.get("unassigned"), "anonymous user");
+  await assertCrudDenied(inactive, targets.get(inactive.userId), "inactive app user", admin);
+  await assertCrudDenied(unassigned, targets.get("unassigned"), "authenticated user without app access", admin);
+  await assertCrudDenied({ role: "anonymous", client: anonymous }, targets.get("unassigned"), "anonymous user", admin);
   console.log("PASS: inactive, unassigned, and anonymous identities cannot read or mutate lead metrics");
 
   await assertCrossClientProtection(admin, targets.get(admin.userId), targets.get(member.userId));
