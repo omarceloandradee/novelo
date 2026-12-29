@@ -230,9 +230,11 @@ async function smokePendingLogoCleanupRetry(active, origin) {
 
       await page.goto(new URL("/clientes", origin).href);
       assert.equal(new URL(page.url()).pathname, "/clientes", "The normal admin Auth session opens the client page");
-      const notice = page.locator("section[role=status]").filter({ hasText: /limpeza no Storage/ });
-      await notice.waitFor({ state: "visible" });
       const retryButton = page.getByRole("button", { name: "Tentar limpeza novamente", exact: true });
+      assert.equal(await retryButton.count(), 1, "The fixture must expose exactly one pending-logo retry control");
+      const notice = retryButton.locator("xpath=ancestor::section[@role='status']");
+      assert.equal(await notice.count(), 1, "The retry control must belong to one status notice");
+      await notice.waitFor({ state: "visible" });
 
       await retryButton.click();
       await notice.getByText(/Ainda h/, { exact: false }).waitFor({ state: "visible" });

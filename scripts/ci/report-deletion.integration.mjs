@@ -76,14 +76,15 @@ if (mode === "prepare-legacy") {
     "('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000101','2044-01-01','published','Synthetic legacy published'),",
     "('00000000-0000-4000-8000-000000000202','00000000-0000-4000-8000-000000000102','2044-02-01','complete','Synthetic legacy completed'),",
     "('00000000-0000-4000-8000-000000000203','00000000-0000-4000-8000-000000000102','2044-03-01','draft','Synthetic legacy completed');",
+    // Keep this migration-22 fixture's tokens distinct from the phase04-upgrade.sql tokens A-E.
     "insert into public.report_public_links (report_id,token,is_active,revoked_at) values",
-    "('00000000-0000-4000-8000-000000000201',repeat('A',43),true,null),",
-    "('00000000-0000-4000-8000-000000000202',repeat('B',43),false,now());",
+    "('00000000-0000-4000-8000-000000000201',repeat('F',43),true,null),",
+    "('00000000-0000-4000-8000-000000000202',repeat('G',43),false,now());",
     "insert into public.consolidated_reports (id,client_id,title,status,client_name_snapshot,published_payload,published_at) values",
     "('00000000-0000-4000-8000-000000000301','00000000-0000-4000-8000-000000000103','Synthetic legacy published','published','Synthetic legacy consolidated published','{\"version\":1,\"synthetic\":true}'::jsonb,now()),",
     "('00000000-0000-4000-8000-000000000302','00000000-0000-4000-8000-000000000104','Synthetic legacy draft','draft','Synthetic legacy consolidated draft',null,null);",
     "insert into public.consolidated_report_public_links (consolidated_report_id,token,is_active,revoked_at) values",
-    "('00000000-0000-4000-8000-000000000301',repeat('C',43),true,null);",
+    "('00000000-0000-4000-8000-000000000301',repeat('H',43),true,null);",
     "commit;",
   ].join("\n");
   sql(setup);
