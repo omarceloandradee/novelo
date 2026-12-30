@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
 const [, , statusPath, databaseContainer] = process.argv;
@@ -645,7 +645,8 @@ async function cleanup() {
 
 async function main() {
   const migrationCount = sql("select count(*) from supabase_migrations.schema_migrations;");
-  assert.equal(migrationCount, "24", "Disposable CI database must have the 24 current migrations.");
+  const expectedMigrationCount = readdirSync("supabase/migrations").filter((name) => /^\d+_.+\.sql$/.test(name)).length;
+  assert.equal(migrationCount, String(expectedMigrationCount), "Disposable CI database must have all current migrations.");
   assert.equal(sql("select count(*) from pg_policies where schemaname='public' and tablename in ('client_lead_source_metrics','report_lead_source_metrics') and (coalesce(qual,'')='true' or coalesce(with_check,'')='true');"), "0",
     "Lead metric policies must not retain unconditional USING/WITH CHECK clauses.");
 

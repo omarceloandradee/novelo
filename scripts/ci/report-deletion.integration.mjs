@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { createClient } from "@supabase/supabase-js";
 
@@ -285,8 +285,9 @@ async function cleanupRuntimeFixtures() {
 }
 
 async function main() {
-  assert.equal(sql("select count(*) from supabase_migrations.schema_migrations;"), "24",
-    "Disposable DB must contain all 24 current migrations.");
+  const expectedMigrationCount = readdirSync("supabase/migrations").filter((name) => /^\d+_.+\.sql$/.test(name)).length;
+  assert.equal(sql("select count(*) from supabase_migrations.schema_migrations;"), String(expectedMigrationCount),
+    "Disposable DB must contain all current migrations.");
   const admin = await identity("admin");
   const member = await identity("member");
   const inactiveAdmin = await identity("admin", false);

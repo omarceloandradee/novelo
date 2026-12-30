@@ -66,9 +66,9 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Install pinned Chromium for Playwright
         run: npx playwright install --with-deps chromium
-      - name: Clean 24-migration schema and application smoke test
+      - name: Clean current migration schema and application smoke test
         run: bash scripts/ci/supabase.sh clean
-      - name: Upgrade from 18 to 24 migrations and verify the rollback application
+      - name: Upgrade from 18 to current migrations and verify the rollback application
         if: ${{ hashFiles('supabase/tests/phase04_integrity.sql') != '' }}
         run: bash scripts/ci/supabase.sh upgrade
       - name: Verify official Turnstile rejection behavior in an isolated Auth stack

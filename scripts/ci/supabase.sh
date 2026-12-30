@@ -86,11 +86,12 @@ psql_local() {
 migration_count() {
   psql_local -c 'select count(*) from supabase_migrations.schema_migrations'
 }
+expected_migration_count=$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -print | wc -l | tr -d ' ')
 test "$(psql_local -c 'show server_version_num')" -ge 170000
 test "$(psql_local -c 'show server_version_num')" -lt 180000
 
 if [[ "$mode" == captcha-fail ]]; then
-  test "$(migration_count)" -eq 24
+  test "$(migration_count)" -eq "$expected_migration_count"
   "${cli[@]}" status -o json > "$sandbox/status.json"
   NOVELO_CI_CAPTCHA_MODE=always-fail \
     node scripts/ci/lead-metric-rls.integration.mjs "$sandbox/status.json" "$container"
@@ -113,7 +114,7 @@ if [[ "$mode" == upgrade ]]; then
 fi
 
 if [[ "$structural" == true ]]; then
-  test "$(migration_count)" -eq 24
+  test "$(migration_count)" -eq "$expected_migration_count"
   psql_local -c "set phase04.storage_metadata_fixture = 'off'" -f - < supabase/tests/phase04_integrity.sql >/dev/null
   echo 'Phase 04 PostgreSQL assertions passed.'
 else
@@ -127,5 +128,6 @@ if [[ "$structural" == true ]]; then
   node scripts/ci/report-deletion.integration.mjs validate "$sandbox/status.json" "$container"
   NOVELO_CI_CAPTCHA_MODE=always-pass \
     node scripts/ci/lead-metric-rls.integration.mjs "$sandbox/status.json" "$container"
+  node scripts/ci/demo-readonly.integration.mjs "$sandbox/status.json" "$container"
 fi
 node scripts/ci/supabase-integration.mjs "$sandbox/status.json" "$container" "$structural" "$mode" "$application"
