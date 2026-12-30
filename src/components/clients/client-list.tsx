@@ -28,6 +28,7 @@ type ClientListEntry = ClientListItem & { logoDisplayUrl: string | null };
 type ClientListProps = {
   clients: ClientListEntry[];
   canDeleteClients: boolean;
+  readOnlyDemo?: boolean;
   initialSearch: string;
   initialStatus: ClientStatusFilter;
 };
@@ -56,6 +57,7 @@ function parseStatusFilter(value: string | null): ClientStatusFilter {
 export function ClientList({
   clients,
   canDeleteClients,
+  readOnlyDemo = false,
   initialSearch,
   initialStatus,
 }: ClientListProps) {
@@ -109,12 +111,14 @@ export function ClientList({
               </p>
             </div>
           </div>
-          <Button asChild>
-            <Link href="/clientes/novo">
-              <Plus aria-hidden="true" />
-              Novo cliente
-            </Link>
-          </Button>
+          {!readOnlyDemo ? (
+            <Button asChild>
+              <Link href="/clientes/novo">
+                <Plus aria-hidden="true" />
+                Novo cliente
+              </Link>
+            </Button>
+          ) : null}
         </ToolbarSurface>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.7fr)_auto] sm:items-end">
@@ -169,12 +173,14 @@ export function ClientList({
           <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
             Cadastre o primeiro cliente e defina as plataformas utilizadas nos relatórios.
           </p>
-          <Button asChild className="mt-6">
-            <Link href="/clientes/novo">
-              <Plus aria-hidden="true" />
-              Novo cliente
-            </Link>
-          </Button>
+          {!readOnlyDemo ? (
+            <Button asChild className="mt-6">
+              <Link href="/clientes/novo">
+                <Plus aria-hidden="true" />
+                Novo cliente
+              </Link>
+            </Button>
+          ) : null}
         </div>
       ) : filteredClients.length === 0 ? (
         <div className="flex flex-col items-center px-6 py-20 text-center">
@@ -244,12 +250,14 @@ export function ClientList({
                       <Eye aria-hidden="true" />
                     </Link>
                   </ActionButton>
-                  <ActionButton asChild>
-                    <Link href={`/clientes/${client.id}/editar`} aria-label={`Editar ${client.name}`}>
-                      <Pencil aria-hidden="true" />
-                    </Link>
-                  </ActionButton>
-                  {canDeleteClients ? (
+                  {!readOnlyDemo ? (
+                    <ActionButton asChild>
+                      <Link href={`/clientes/${client.id}/editar`} aria-label={`Editar ${client.name}`}>
+                        <Pencil aria-hidden="true" />
+                      </Link>
+                    </ActionButton>
+                  ) : null}
+                  {!readOnlyDemo && canDeleteClients ? (
                     <PermanentDeleteClientDialog clientId={client.id} clientName={client.name} />
                   ) : null}
                 </div>

@@ -16,7 +16,13 @@ export const requireAuthenticatedClient = cache(async function requireClient() {
     throw new Error("UNAUTHENTICATED");
   }
 
-  if (!(await getCurrentAppAccess(supabase, user.id))) {
+  if (
+    !(await getCurrentAppAccess(
+      supabase,
+      user.id,
+      user.is_anonymous === true,
+    ))
+  ) {
     throw new Error("UNAUTHORIZED");
   }
 

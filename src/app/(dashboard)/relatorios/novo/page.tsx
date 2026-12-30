@@ -3,12 +3,15 @@ import type { Metadata } from "next";
 import { ReportForm } from "@/components/reports/report-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { getActiveClientOptions } from "@/lib/data/clients";
+import { isCurrentDemoReadOnlySession } from "@/lib/demo/session";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Novo relatório",
 };
 
 export default async function NewReportPage() {
+  if (await isCurrentDemoReadOnlySession()) redirect("/relatorios");
   const clients = await getActiveClientOptions();
 
   return (

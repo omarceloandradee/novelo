@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ClientBreadcrumbs } from "@/components/clients/client-breadcrumbs";
 import { ClientForm } from "@/components/clients/client-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { getClientLogoUrl } from "@/lib/clients/logo";
 import { getClient, getPlatforms } from "@/lib/data/clients";
+import { isCurrentDemoReadOnlySession } from "@/lib/demo/session";
 import { uuidSchema } from "@/lib/validations/client";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default async function EditClientPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  if (await isCurrentDemoReadOnlySession()) redirect("/clientes");
   const { id } = await params;
   if (!uuidSchema.safeParse(id).success) notFound();
 

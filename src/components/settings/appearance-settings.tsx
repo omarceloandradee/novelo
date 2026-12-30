@@ -14,7 +14,13 @@ const themeOptions = [
   { value: "system", label: "Sistema", description: "Usa a configuração do dispositivo", icon: Laptop },
 ] as const;
 
-export function AppearanceSettings({ preference }: { preference: ThemePreference }) {
+export function AppearanceSettings({
+  preference,
+  readOnly = false,
+}: {
+  preference: ThemePreference;
+  readOnly?: boolean;
+}) {
   const { setTheme } = useTheme();
   const [selectedTheme, setSelectedTheme] = useState<ThemePreference>(preference);
   const [message, setMessage] = useState<string | null>(null);
@@ -24,6 +30,8 @@ export function AppearanceSettings({ preference }: { preference: ThemePreference
     setSelectedTheme(theme);
     setTheme(theme);
     setMessage(null);
+
+    if (readOnly) return;
 
     startTransition(async () => {
       const result = await saveThemePreferenceAction(theme);
@@ -45,6 +53,11 @@ export function AppearanceSettings({ preference }: { preference: ThemePreference
         </div>
       </div>
 
+      {readOnly ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Modo demonstração: escolha um tema. Essa preferência fica salva neste navegador.
+        </p>
+      ) : null}
       <div className="mt-7 grid gap-3" aria-busy={isPending}>
         {themeOptions.map((option) => {
           const Icon = option.icon;

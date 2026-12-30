@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { getClientLogoUrl } from "@/lib/clients/logo";
 import { getClientDeletionAdminState, getClients } from "@/lib/data/clients";
 import type { ClientStatusFilter } from "@/lib/clients/search";
+import { isCurrentDemoReadOnlySession } from "@/lib/demo/session";
 
 export const metadata: Metadata = { title: "Clientes" };
 
@@ -19,10 +20,11 @@ export default async function ClientsPage({
     clientStatus?: string | string[];
   }>;
 }) {
-  const [params, clients, deletionState] = await Promise.all([
+  const [params, clients, deletionState, readOnlyDemo] = await Promise.all([
     searchParams,
     getClients(),
     getClientDeletionAdminState(),
+    isCurrentDemoReadOnlySession(),
   ]);
   const statusMessage = typeof params.status === "string" ? params.status : undefined;
   const initialSearch = typeof params.q === "string" ? params.q : "";
@@ -55,6 +57,7 @@ export default async function ClientsPage({
       <ClientList
         clients={clientList}
         canDeleteClients={deletionState.canDeleteClients}
+        readOnlyDemo={readOnlyDemo}
         initialSearch={initialSearch}
         initialStatus={initialStatus}
       />

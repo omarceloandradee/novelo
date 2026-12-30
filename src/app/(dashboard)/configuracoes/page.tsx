@@ -26,7 +26,11 @@ export default async function SettingsPage() {
         title="Configurações"
         description="Preferências da sua conta e experiência no Novelo."
       />
-      <SettingsContent profile={profile} signOut={signOut} />
+      <SettingsContent
+        profile={profile}
+        signOut={signOut}
+        readOnlyDemo={profile.isDemoReadOnly}
+      />
     </div>
   );
 }

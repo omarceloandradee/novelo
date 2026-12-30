@@ -14,10 +14,12 @@ export function ConsolidatedReportsList({
   reports,
   hasFilters = false,
   canDeleteReports = false,
+  readOnlyDemo = false,
 }: {
   reports: ConsolidatedReportListItem[];
   hasFilters?: boolean;
   canDeleteReports?: boolean;
+  readOnlyDemo?: boolean;
 }) {
   if (!reports.length) {
     return (
@@ -89,7 +91,7 @@ export function ConsolidatedReportsList({
                   <div className="flex items-center gap-1 lg:justify-self-end">
                     <ActionButton asChild>
                       <Link
-                        href={`/relatorios/consolidados/${report.id}`}
+                        href={`/relatorios/consolidados/${report.id}${readOnlyDemo ? "/visualizar" : ""}`}
                         aria-label={`Abrir ${report.title}`}
                       >
                         <Eye aria-hidden="true" />

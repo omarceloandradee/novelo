@@ -14,5 +14,14 @@ export default async function HomePage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  redirect(user && (await getCurrentAppAccess(supabase, user.id)) ? "/dashboard" : "/login");
+  redirect(
+    user &&
+      (await getCurrentAppAccess(
+        supabase,
+        user.id,
+        user.is_anonymous === true,
+      ))
+      ? "/dashboard"
+      : "/login",
+  );
 }

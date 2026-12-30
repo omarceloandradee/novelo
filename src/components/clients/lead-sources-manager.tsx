@@ -79,11 +79,13 @@ const defaultMetricValues: MetricFormValues = {
 type LeadSourcesManagerProps = {
   clientId: string;
   sources: ClientLeadSourceWithMetrics[];
+  readOnly?: boolean;
 };
 
 export function LeadSourcesManager({
   clientId,
   sources,
+  readOnly = false,
 }: LeadSourcesManagerProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -211,7 +213,7 @@ export function LeadSourcesManager({
             </div>
           </div>
         </div>
-        <Button type="button" size="sm" onClick={openCreateGroupDialog}>
+        <Button type="button" size="sm" hidden={readOnly} onClick={openCreateGroupDialog}>
           <Plus aria-hidden="true" />
           Adicionar origem
         </Button>
@@ -247,7 +249,7 @@ export function LeadSourcesManager({
                     </Badge>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2" hidden={readOnly}>
                     <Switch
                       aria-label={`${group.is_active ? "Desativar" : "Ativar"} ${group.name}`}
                       checked={group.is_active}
@@ -345,7 +347,7 @@ export function LeadSourcesManager({
                             </p>
                           </div>
 
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1" hidden={readOnly}>
                             <Switch
                               aria-label={`${metric.is_active ? "Desativar" : "Ativar"} ${metric.name}`}
                               checked={metric.is_active}

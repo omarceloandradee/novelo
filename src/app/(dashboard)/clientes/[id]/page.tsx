@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getClientLogoUrl } from "@/lib/clients/logo";
 import { getClient, getClientMetricGroups } from "@/lib/data/clients";
+import { isCurrentDemoReadOnlySession } from "@/lib/demo/session";
 import { uuidSchema } from "@/lib/validations/client";
 
 export const metadata: Metadata = { title: "Detalhes do cliente" };
@@ -38,9 +39,10 @@ export default async function ClientDetailsPage({
   const [{ id }, { status }] = await Promise.all([params, searchParams]);
   if (!uuidSchema.safeParse(id).success) notFound();
 
-  const [client, metricGroups] = await Promise.all([
+  const [client, metricGroups, readOnlyDemo] = await Promise.all([
     getClient(id),
     getClientMetricGroups(id),
+    isCurrentDemoReadOnlySession(),
   ]);
   if (!client) notFound();
 
@@ -57,9 +59,11 @@ export default async function ClientDetailsPage({
             <Button variant="outline" asChild>
               <Link href="/clientes"><ArrowLeft aria-hidden="true" />Voltar</Link>
             </Button>
-            <Button asChild>
-              <Link href={`/clientes/${client.id}/editar`}><Pencil aria-hidden="true" />Editar cliente</Link>
-            </Button>
+            {!readOnlyDemo ? (
+              <Button asChild>
+                <Link href={`/clientes/${client.id}/editar`}><Pencil aria-hidden="true" />Editar cliente</Link>
+              </Button>
+            ) : null}
           </div>
         </div>
 
@@ -197,11 +201,19 @@ export default async function ClientDetailsPage({
       </AppSurface>
 
       <AppSurface className="p-5 sm:p-7">
-        <ClientMetricsManager clientId={client.id} groups={metricGroups} />
+        <ClientMetricsManager
+          clientId={client.id}
+          groups={metricGroups}
+          readOnly={readOnlyDemo}
+        />
       </AppSurface>
 
       <AppSurface id="origens-de-leads" className="scroll-mt-6 p-5 sm:p-7">
-        <LeadSourcesManager clientId={client.id} sources={client.lead_sources} />
+        <LeadSourcesManager
+          clientId={client.id}
+          sources={client.lead_sources}
+          readOnly={readOnlyDemo}
+        />
       </AppSurface>
 
     </div>

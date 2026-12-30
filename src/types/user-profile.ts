@@ -8,4 +8,5 @@ export type CurrentUserProfile = {
   avatarPath: string | null;
   avatarUrl: string | null;
   themePreference: ThemePreference;
+  isDemoReadOnly: boolean;
 };

@@ -33,6 +33,7 @@ import { formatReportDate, formatReportPeriod } from "@/lib/reports/format";
 import { getPublicReportPath } from "@/lib/reports/public-link";
 import { reportFiltersSchema } from "@/lib/validations/report";
 import { consolidatedReportFiltersSchema } from "@/lib/validations/consolidated-report";
+import { isCurrentDemoReadOnlySession } from "@/lib/demo/session";
 import type { ConsolidatedReportFilters } from "@/types/consolidated-report";
 import type { ReportFilters } from "@/types/report";
 
@@ -51,6 +52,7 @@ export default async function ReportsPage({
 }) {
   const rawFilters = await searchParams;
   const isConsolidatedTab = rawFilters.tipo === "consolidados";
+  const readOnlyDemo = await isCurrentDemoReadOnlySession();
 
   if (isConsolidatedTab) {
     const parsedConsolidatedFilters = consolidatedReportFiltersSchema.safeParse({
@@ -96,13 +98,13 @@ export default async function ReportsPage({
         <PageHeader
           title="Relatórios"
           description="Crie, acompanhe e publique os ciclos mensais dos clientes."
-          action={
+          action={readOnlyDemo ? undefined : (
             <Button asChild>
               <Link href="/relatorios/consolidados/novo">
                 <Plus aria-hidden="true" />Novo consolidado
               </Link>
             </Button>
-          }
+          )}
         />
 
         <ReportsLibraryTabs activeTab="consolidated" />
@@ -137,6 +139,7 @@ export default async function ReportsPage({
             reports={consolidatedReports}
             hasFilters={hasConsolidatedFilters}
             canDeleteReports={canDeleteReports}
+            readOnlyDemo={readOnlyDemo}
           />
         </AppSurface>
       </div>
@@ -169,7 +172,7 @@ export default async function ReportsPage({
       <PageHeader
         title="Relatórios"
         description="Crie, acompanhe e publique os ciclos mensais dos clientes."
-        action={<Button asChild>
+        action={readOnlyDemo ? undefined : <Button asChild>
           <Link href="/relatorios/novo"><Plus aria-hidden="true" />Novo relatório</Link>
         </Button>}
       />
@@ -249,7 +252,7 @@ export default async function ReportsPage({
                         </div>
                         <div className="flex items-center gap-1 lg:grid lg:grid-cols-[1.75rem_1.75rem_max-content] lg:justify-self-end">
                           <ActionButton asChild>
-                            <Link href={`/relatorios/${report.id}`} aria-label={`Abrir relatório de ${periodLabel}`}>
+                            <Link href={`/relatorios/${report.id}${readOnlyDemo ? "/visualizar" : ""}`} aria-label={`Abrir relatório de ${periodLabel}`}>
                               <Eye aria-hidden="true" />
                             </Link>
                           </ActionButton>
@@ -286,7 +289,7 @@ export default async function ReportsPage({
                 ? "Ajuste ou limpe os filtros para consultar outros períodos."
                 : "Crie o primeiro relatório mensal para registrar um snapshot das configurações do cliente."}
             </p>
-            {!hasFilters ? (
+            {!hasFilters && !readOnlyDemo ? (
               <Button asChild className="mt-6"><Link href="/relatorios/novo"><Plus aria-hidden="true" />Novo relatório</Link></Button>
             ) : null}
           </div>

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { isReadOnlyDemoUser } from "@/lib/demo/mode";
 import type { Database } from "@/types/database";
 
 export type UserAccessRecord = {
@@ -17,7 +18,10 @@ export function hasActiveAppAccess(access: UserAccessRecord): boolean {
 export async function getCurrentAppAccess(
   supabase: SupabaseClient<Database>,
   userId: string,
+  isAnonymous = false,
 ): Promise<boolean> {
+  if (isReadOnlyDemoUser(isAnonymous)) return true;
+
   try {
     const { data, error } = await supabase
       .from("user_access")

@@ -1,7 +1,7 @@
 import { ArrowLeft, CalendarRange, Eye } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ClientLogo } from "@/components/clients/client-logo";
 import { ConsolidatedPublicationControls } from "@/components/reports/consolidated-publication-controls";
@@ -20,6 +20,7 @@ import { getReportDeletionAdminState } from "@/lib/data/reports";
 import { getClientLogoUrl } from "@/lib/clients/logo";
 import { formatReportPeriod } from "@/lib/reports/format";
 import { uuidSchema } from "@/lib/validations/client";
+import { isCurrentDemoReadOnlySession } from "@/lib/demo/session";
 
 export const metadata: Metadata = { title: "Consolidado" };
 
@@ -28,6 +29,11 @@ export default async function ConsolidatedReportDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  if (await isCurrentDemoReadOnlySession()) {
+    const { id } = await params;
+    if (!uuidSchema.safeParse(id).success) notFound();
+    redirect(`/relatorios/consolidados/${id}/visualizar`);
+  }
   const { id } = await params;
   if (!uuidSchema.safeParse(id).success) notFound();
 

@@ -1,7 +1,7 @@
 import { ArrowLeft, CalendarDays, Eye, GitCompareArrows } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ClientLogo } from "@/components/clients/client-logo";
 import { DeleteReportDialog } from "@/components/reports/delete-report-dialog";
@@ -16,6 +16,7 @@ import {
 } from "@/lib/data/reports";
 import { formatReportPeriod } from "@/lib/reports/format";
 import { uuidSchema } from "@/lib/validations/client";
+import { isCurrentDemoReadOnlySession } from "@/lib/demo/session";
 
 export const metadata: Metadata = { title: "Detalhes do relatório" };
 
@@ -26,6 +27,11 @@ export default async function ReportDetailsPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ statusMessage?: string }>;
 }) {
+  if (await isCurrentDemoReadOnlySession()) {
+    const { id } = await params;
+    if (!uuidSchema.safeParse(id).success) notFound();
+    redirect(`/relatorios/${id}/visualizar`);
+  }
   const [{ id }, { statusMessage }] = await Promise.all([params, searchParams]);
   if (!uuidSchema.safeParse(id).success) notFound();
 

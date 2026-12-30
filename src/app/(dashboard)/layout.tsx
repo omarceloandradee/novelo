@@ -44,7 +44,9 @@ export default async function DashboardLayout({
 
   return (
     <AppShell profile={profile}>
-      <ThemeProfileSync preference={profile.themePreference} />
+      {!profile.isDemoReadOnly ? (
+        <ThemeProfileSync preference={profile.themePreference} />
+      ) : null}
       {children}
     </AppShell>
   );

@@ -76,7 +76,11 @@ export async function updateSession(request: NextRequest) {
   let hasAppAccess = false;
 
   if (userId) {
-    hasAppAccess = await getCurrentAppAccess(supabase, userId);
+    hasAppAccess = await getCurrentAppAccess(
+      supabase,
+      userId,
+      data?.claims?.is_anonymous === true,
+    );
   }
 
   if ((!isAuthenticated || !hasAppAccess) && isProtectedPath(pathname)) {

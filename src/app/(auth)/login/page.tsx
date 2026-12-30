@@ -7,6 +7,7 @@ import { Brand } from "@/components/shared/brand";
 import { getCurrentAppAccess } from "@/lib/auth/app-access";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import { isDemoModeEnabled } from "@/lib/demo/mode";
 
 import styles from "./login-page.module.css";
 
@@ -25,7 +26,10 @@ export default async function LoginPage() {
       data: { user },
     } = await supabase.auth.getUser();
 
-    if (user && (await getCurrentAppAccess(supabase, user.id))) {
+    if (
+      user &&
+      (await getCurrentAppAccess(supabase, user.id, user.is_anonymous === true))
+    ) {
       redirect("/dashboard");
     }
   }
@@ -48,7 +52,7 @@ export default async function LoginPage() {
             </p>
           </header>
 
-          <LoginForm />
+          <LoginForm demoEnabled={isDemoModeEnabled()} />
 
           <p className={styles.restriction}>
             O acesso é restrito. Não há cadastro público.

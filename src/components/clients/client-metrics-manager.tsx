@@ -79,11 +79,13 @@ const defaultValues: MetricFormValues = {
 type ClientMetricsManagerProps = {
   clientId: string;
   groups: ClientMetricGroup[];
+  readOnly?: boolean;
 };
 
 export function ClientMetricsManager({
   clientId,
   groups,
+  readOnly = false,
 }: ClientMetricsManagerProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -194,6 +196,7 @@ export function ClientMetricsManager({
                 <Button
                   type="button"
                   size="sm"
+                  hidden={readOnly}
                   onClick={() => openCreateDialog(group)}
                 >
                   <Plus aria-hidden="true" />
@@ -228,7 +231,7 @@ export function ClientMetricsManager({
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1" hidden={readOnly}>
                         <Switch
                           aria-label={`${metric.is_active ? "Desativar" : "Ativar"} ${metric.name}`}
                           checked={metric.is_active}
