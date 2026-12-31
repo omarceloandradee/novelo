@@ -1,4 +1,6 @@
-# Draft description for PR #1
+# PR #1: original draft notes
+
+> Historical document. [PR #1](https://github.com/omarceloandradee/novelo/pull/1) has been merged. The notes below describe the original review scope.
 
 **Title:** Novelo rebranding and pre-production hardening
 
@@ -25,6 +27,3 @@ Latest CI for head `ce39a14e04d51bdfb7146295e8fbfe680ccf24c3` passed on GitHub A
 - `quality`: locked install, ESLint, TypeScript, unit tests, production build, and full/production dependency audits.
 - `Supabase integration`: clean migration install, upgrade from migration 18 to current, integration and application smoke checks, and isolated Turnstile rejection behavior.
 
-This PR remains a draft for review. Do not merge or deploy as part of this change.
-
-Before any future change to repository visibility, the owner must confirm how to handle the historical author email in Git commit metadata. No history rewrite or email replacement is included in this PR.

@@ -1,4 +1,4 @@
-# Hotfix de dependências — homologação
+# Hotfix de dependências: homologação
 
 O candidato parte de `d36eba8` e mantém o código de aplicação e as 18 migrations da produção. O rollback da aplicação, após uma futura atualização do esquema, usa essa mesma revisão de código com as dependências corrigidas.
 

@@ -1,12 +1,14 @@
 # Novelo
 
-Novelo is a marketing-reporting platform for managing client portfolios, monthly performance reports, consolidated reports, and controlled public sharing.
+I built Novelo to manage marketing reports and client records in one place. It supports monthly and consolidated reports, with links for sharing published reports.
 
-[Open the hosted demonstration](https://novelo-demo.vercel.app)
+[Read in Portuguese](README.pt-BR.md)
+
+[Try the demo](https://novelo-demo.vercel.app)
 
 > The demonstration uses fictional data and a read-only visitor profile. It is hosted separately from the operational environment.
 
-## Product scope
+## Features
 
 - Dashboard with period selection, monthly indicators, and six-month report history.
 - Client portfolio with client profiles, platform and lead-source configuration, and report metrics.
@@ -148,8 +150,6 @@ The following screenshots show the hosted Novelo Demo with fictional records. Th
   <img src="docs/screenshots/login.webp" width="75%" alt="Novelo login page with the demonstration access option" />
 </p>
 
-## License and repository status
+## License
 
-The repository is private and no public license has been selected. Do not redistribute the source or assets until the owner chooses a license and approves public visibility.
-
-Before any future visibility change, the owner must confirm how to handle the historical author email present in Git commit metadata. No history rewrite or email replacement is included here.
+The repository is public. I have not assigned a project-wide license for reuse or redistribution of the source code or assets.

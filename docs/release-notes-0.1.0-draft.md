@@ -1,6 +1,6 @@
-# Novelo 0.1.0 — draft release notes
+# Novelo 0.1.0: original release draft
 
-> Draft only. No GitHub Release has been created.
+> Historical document. See the published [v0.1.0 release](https://github.com/omarceloandradee/novelo/releases/tag/v0.1.0) for the final notes.
 
 ## Included
 
@@ -22,6 +22,4 @@
 - Platform and lead values are entered in Novelo; direct third-party platform API integrations are not included.
 - PDF files are produced through the browser print dialog and are not generated or stored server-side.
 - The demonstration uses synthetic data and a database-enforced read-only visitor profile.
-- Public repository visibility and licensing remain unapproved.
 - Current screenshots of the hosted demonstration are stored in `docs/screenshots/`; they contain fictional records.
-- Before any future repository visibility change, the owner must confirm how to handle the historical author email in Git commit metadata. No history rewrite is included.
