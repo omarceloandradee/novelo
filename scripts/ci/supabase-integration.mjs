@@ -8,6 +8,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { chromium } from "playwright";
+import { expect } from "playwright/test";
 
 const [, , statusFile, container, structuralFlag, mode, application] = process.argv;
 const structural = structuralFlag === "true";
@@ -232,17 +233,20 @@ async function smokePendingLogoCleanupRetry(active, origin) {
       await page.goto(new URL("/clientes", origin).href);
       assert.equal(new URL(page.url()).pathname, "/clientes", "The normal admin Auth session opens the client page");
       const retryButton = page.getByRole("button", { name: "Tentar limpeza novamente", exact: true });
-      const retryButtonCount = await retryButton.count();
-      if (retryButtonCount !== 1) {
+      try {
+        await expect(retryButton).toHaveCount(1, { timeout: 10_000 });
+        await expect(retryButton).toBeVisible({ timeout: 10_000 });
+      } catch (error) {
         const visiblePageText = (await page.locator("body").innerText().catch(() => "<body unavailable>")).slice(0, 3_000);
         throw new Error(
-          `The fixture must expose exactly one pending-logo retry control (found ${retryButtonCount}). ` +
+          "The fixture must expose exactly one visible pending-logo retry control within 10 seconds. " +
           `Rendered page: ${JSON.stringify(visiblePageText)}`,
+          { cause: error },
         );
       }
       const notice = retryButton.locator("xpath=ancestor::section[@role='status']");
-      assert.equal(await notice.count(), 1, "The retry control must belong to one status notice");
-      await notice.waitFor({ state: "visible" });
+      await expect(notice).toHaveCount(1, { timeout: 10_000 });
+      await expect(notice).toBeVisible({ timeout: 10_000 });
 
       await retryButton.click();
       await notice.getByText(/Ainda h/, { exact: false }).waitFor({ state: "visible" });
