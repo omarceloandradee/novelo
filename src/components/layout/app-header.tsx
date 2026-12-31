@@ -3,16 +3,15 @@ import type { CurrentUserProfile } from "@/types/user-profile";
 
 type AppHeaderProps = {
   profile: CurrentUserProfile;
-  signOut: () => Promise<void>;
 };
 
-export function AppHeader({ profile, signOut }: AppHeaderProps) {
+export function AppHeader({ profile }: AppHeaderProps) {
   return (
     <header
       data-print="hide"
-      className="fixed inset-x-0 top-0 z-40 flex h-20 items-center bg-surface/85 px-4 backdrop-blur-md sm:px-6 lg:hidden"
+      className="fixed inset-x-0 top-0 z-40 flex h-20 items-center bg-background px-4 sm:px-6 lg:hidden"
     >
-      <MobileNavigation profile={profile} signOut={signOut} />
+      <MobileNavigation profile={profile} />
     </header>
   );
 }

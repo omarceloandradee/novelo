@@ -80,13 +80,22 @@ export const publicReportPayloadSchema = z.object({
   });
 
   payload.leadSources.forEach((source, sourceIndex) => {
-    if (source.previousValue !== null) {
+    if (source.previousValue != null) {
       context.addIssue({
         code: "custom",
         message: "O payload público não pode incluir valores anteriores sem um período anterior permitido.",
         path: ["leadSources", sourceIndex, "previousValue"],
       });
     }
+    source.metrics?.forEach((metric, metricIndex) => {
+      if (metric.previousValue !== null) {
+        context.addIssue({
+          code: "custom",
+          message: "O payload público não pode incluir valores anteriores sem um período anterior permitido.",
+          path: ["leadSources", sourceIndex, "metrics", metricIndex, "previousValue"],
+        });
+      }
+    });
   });
 });
 

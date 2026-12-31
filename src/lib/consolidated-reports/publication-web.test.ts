@@ -104,10 +104,11 @@ test("controles confirmam publication, regeneração e despublicação sem gerar
   assert.doesNotMatch(controls, /randomBytes|Math\.random/);
 });
 
-test("hero consolidado não repete a marca Novelo e centraliza o conteúdo com a logo do cliente", () => {
-  assert.match(publishedView, /flex min-h-20 flex-col justify-center/);
-  assert.match(publishedView, /<ClientLogo/);
-  assert.doesNotMatch(publishedView, /<Brand/);
+test("prévia e publicação usam a mesma visualização consolidada", () => {
+  assert.match(publishedView, /<ConsolidatedReportView/);
+  assert.match(publishedView, /clientName=\{payload\.client\.name\}/);
+  assert.match(publishedView, /buildConsolidatedPublishedDashboardData/);
+  assert.match(preview, /<ConsolidatedReportView/);
 });
 
 test("preview administrativo usa dados dinâmicos apenas para draft e snapshot para publicado", () => {
@@ -127,7 +128,7 @@ test("rota pública usa somente a RPC pública, parser e proteção contra cache
   assert.match(publicRoute, /Relatório indisponível/);
   assert.match(publicRoute, /Relatório consolidado/);
   assert.match(publicRoute, /Na janela de impressão, escolha “Salvar como PDF”\./);
-  assert.match(publicRoute, /<Brand compact \/>/);
+  assert.doesNotMatch(publicRoute, /<Brand compact \/>/);
   assert.match(publicRoute, /<PrintReportButton printPath=\{`\/c\/\$\{token\}\/imprimir`\} \/>/);
   assert.doesNotMatch(publicRoute, /report_public_links|consolidated_reports|report_platforms/);
 
@@ -141,7 +142,7 @@ test("rota pública usa somente a RPC pública, parser e proteção contra cache
   assert.match(publicClient, /persistSession: false/);
 });
 
-test("impressão consolidada usa o snapshot público e inicia cada mês em nova página", () => {
+test("impressão consolidada usa o snapshot público e pagina tendências e períodos com rodapé sequencial", () => {
   assert.match(printRoute, /getPublicConsolidatedPublishedPayload/);
   assert.match(printRoute, /ConsolidatedReportPrintLayout/);
   assert.match(printRoute, /dynamic = "force-dynamic"/);
@@ -149,20 +150,24 @@ test("impressão consolidada usa o snapshot público e inicia cada mês em nova 
   assert.match(printRoute, /follow: false/);
   assert.match(printRoute, /nocache: true/);
   assert.doesNotMatch(printRoute, /\.from\(|consolidated_reports|report_platforms/);
-  assert.match(printLayout, /ReportPrintLayout/);
-  assert.match(printLayout, /<Brand sidebar className="print-brand" \/>/);
-  assert.match(printLayout, /className="consolidated-print-month"/);
-  assert.match(printLayout, /showCover=\{false\}/);
-  assert.match(printLayout, /periodHeading=\{formatReportPeriod\(report\.periodStart\)\}/);
+  assert.match(printLayout, /<Brand className="print-brand" \/>/);
+  assert.match(printLayout, /getConsolidatedTrendPrintPageCount/);
+  assert.match(printLayout, /<ConsolidatedTrends[\s\S]*pageStart=\{2\}/);
+  assert.match(printLayout, /ConsolidatedPeriodPrintPage/);
+  assert.match(printLayout, /ConsolidatedPeriodLeadsPrintPage/);
+  assert.match(printLayout, /leadMetricCount <= 6/);
+  assert.match(printLayout, /platformPages\.length <= 1/);
+  assert.match(printLayout, /kind: "leads", period/);
+  assert.match(printLayout, /splitPlatforms/);
+  assert.match(printLayout, /Página 1 de \{totalPages\}/);
+  assert.doesNotMatch(printLayout, /<ReportPrintLayout/);
   assert.match(reportPrintLayout, /showCover = true/);
-  assert.match(reportPrintLayout, /showCover \? <PrintCover data=\{data\} \/> : null/);
+  assert.match(reportPrintLayout, /showCover \? <PrintCover data=\{data\} totalPages=\{totalPages\} \/> : null/);
   assert.match(reportPrintLayout, /consolidated-print-period-heading/);
   assert.match(reportPrintLayout, /consolidated-print-period-rule/);
-  assert.match(globalStyles, /\.consolidated-print-period-heading\s*\{/);
-  assert.match(globalStyles, /font-size: 34pt/);
-  assert.match(
-    globalStyles,
-    /\.consolidated-print-month\s*\{\s*break-before: page;\s*page-break-before: always;/,
-  );
+  assert.match(reportPrintLayout, /function ConsolidatedPeriodLeadSummary/);
+  assert.match(reportPrintLayout, /print-period-leads-page/);
+  assert.match(globalStyles, /size: A4 landscape/);
+  assert.match(globalStyles, /\.print-period-details-heading/);
   assert.match(publicRoute, /printPath=\{`\/c\/\$\{token\}\/imprimir`\}/);
 });

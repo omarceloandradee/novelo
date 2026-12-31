@@ -23,7 +23,7 @@ export function PageHeader({
     <header className={cn("flex flex-col gap-5 md:flex-row md:items-end md:justify-between", className)}>
       <div className="space-y-2">
         {eyebrow ? (
-          <p className="font-heading text-xs font-bold uppercase tracking-[0.08em] text-primary">
+          <p className="font-heading text-xs font-bold uppercase tracking-[0.08em] text-foreground">
             {eyebrow}
           </p>
         ) : null}

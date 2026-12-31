@@ -3,6 +3,8 @@
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 
+import styles from "./turnstile-widget.module.css";
+
 type TurnstileStatus = "loading" | "ready" | "verified" | "expired" | "error";
 
 type TurnstileOptions = {
@@ -12,6 +14,7 @@ type TurnstileOptions = {
   "timeout-callback": () => void;
   sitekey: string;
   theme: "light" | "dark";
+  size: "flexible";
 };
 
 type TurnstileApi = {
@@ -62,18 +65,20 @@ function loadTurnstileScript() {
 type TurnstileWidgetProps = {
   onTokenChange: (token: string | null) => void;
   resetKey: number;
+  theme?: "light" | "dark";
 };
 
 export function TurnstileWidget({
   onTokenChange,
   resetKey,
+  theme: themeOverride,
 }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const { resolvedTheme } = useTheme();
   const [status, setStatus] = useState<TurnstileStatus>("loading");
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-  const theme = resolvedTheme === "dark" ? "dark" : "light";
+  const theme = themeOverride ?? (resolvedTheme === "dark" ? "dark" : "light");
 
   useEffect(() => {
     if (!siteKey || !containerRef.current) return;
@@ -90,6 +95,7 @@ export function TurnstileWidget({
         widgetId = turnstile.render(containerRef.current, {
           sitekey: siteKey,
           theme,
+          size: "flexible",
           callback: (token) => {
             if (disposed) return;
             onTokenChange(token);
@@ -149,14 +155,24 @@ export function TurnstileWidget({
   }
 
   return (
-    <div className="space-y-2" aria-live="polite">
-      <div ref={containerRef} aria-label="Verificação de segurança" />
+    <div className={styles.widget} aria-live="polite">
+      <div
+        ref={containerRef}
+        className={styles.slot}
+        role="group"
+        aria-label="Verificação de segurança"
+      />
       {status === "loading" ? (
         <p className="text-sm text-muted-foreground">Carregando verificação de segurança...</p>
       ) : null}
       {status === "expired" ? (
         <p className="text-sm text-destructive" role="alert">
           A verificação expirou. Tente novamente.
+        </p>
+      ) : null}
+      {status === "verified" ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          Verificação concluída.
         </p>
       ) : null}
       {status === "error" ? (

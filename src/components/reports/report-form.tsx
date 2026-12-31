@@ -9,9 +9,9 @@ import { z } from "zod";
 
 import { createReportAction } from "@/app/(dashboard)/relatorios/actions";
 import { AppSurface, IconBox } from "@/components/shared/product-ui";
+import { MonthYearPicker } from "@/components/shared/month-year-picker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -20,6 +20,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  dashboardPeriodFromMonthValue,
+  dashboardPeriodToMonthValue,
+  getCurrentDashboardPeriod,
+} from "@/lib/dashboard/period-selection";
 import { createReportSchema } from "@/lib/validations/report";
 
 type ReportFormValues = z.infer<typeof createReportSchema>;
@@ -37,15 +42,17 @@ function getCurrentMonth() {
 
 export function ReportForm({ clients }: { clients: { id: string; name: string }[] }) {
   const router = useRouter();
+  const initialMonth = getCurrentMonth();
+  const currentPeriod =
+    dashboardPeriodFromMonthValue(initialMonth) ?? getCurrentDashboardPeriod();
   const {
     control,
-    register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<ReportFormValues>({
     resolver: zodResolver(createReportSchema),
-    defaultValues: { clientId: "", month: getCurrentMonth() },
+    defaultValues: { clientId: "", month: initialMonth },
   });
 
   async function onSubmit(values: ReportFormValues) {
@@ -70,15 +77,15 @@ export function ReportForm({ clients }: { clients: { id: string; name: string }[
 
       <AppSurface>
         <div className="flex items-center gap-3 border-b border-border/70 p-6 sm:px-8 sm:py-7">
-          <IconBox icon={CalendarRange} tone="violet" />
+          <IconBox icon={CalendarRange} tone="lime" />
           <div>
             <h2 className="font-heading text-xl font-semibold tracking-tight">Defina o novo ciclo</h2>
             <p className="text-sm text-muted-foreground">O snapshot será criado a partir da configuração atual.</p>
           </div>
         </div>
 
-        <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.65fr)]">
-          <div className="grid gap-5 rounded-2xl bg-surface-soft p-5 sm:p-6 md:grid-cols-2">
+        <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.65fr)] lg:gap-8">
+          <div className="grid gap-5 md:grid-cols-2">
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="report-client">Cliente *</Label>
               <Controller
@@ -100,38 +107,56 @@ export function ReportForm({ clients }: { clients: { id: string; name: string }[
 
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="month">Mês de referência *</Label>
-              <Input
-                id="month"
-                type="month"
-                min="2000-01"
-                max="2200-12"
-                disabled={isSubmitting}
-                aria-invalid={Boolean(errors.month)}
-                {...register("month")}
+              <Controller
+                control={control}
+                name="month"
+                render={({ field }) => (
+                  <MonthYearPicker
+                    value={dashboardPeriodFromMonthValue(field.value) ?? currentPeriod}
+                    currentPeriod={currentPeriod}
+                    minYear={2000}
+                    maxYear={2200}
+                    triggerVariant="field"
+                    triggerId="month"
+                    triggerRef={field.ref}
+                    onTriggerBlur={field.onBlur}
+                    disabled={isSubmitting}
+                    invalid={Boolean(errors.month)}
+                    describedBy={errors.month ? "month-error" : undefined}
+                    onApply={(period) => field.onChange(dashboardPeriodToMonthValue(period))}
+                  />
+                )}
               />
-              {errors.month ? <p className="text-sm text-destructive">{errors.month.message}</p> : null}
+              {errors.month ? <p id="month-error" className="text-sm text-destructive">{errors.month.message}</p> : null}
             </div>
           </div>
 
-          <aside className="purple-surface flex min-h-64 flex-col justify-between rounded-2xl bg-primary-container p-6 text-white">
-            <IconBox icon={Layers3} tone="violet" />
-            <div className="mt-8">
-              <p className="font-heading text-xs font-bold uppercase tracking-[0.08em] text-white/55">Snapshot protegido</p>
-              <p className="font-heading mt-2 text-lg font-semibold leading-6">Configuração preservada no tempo</p>
-              <p className="mt-2 text-sm leading-6 text-white/55">
-                Plataformas, métricas e origens ativas serão copiadas. Alterações futuras não modificarão este relatório.
-              </p>
+          <aside className="border-t border-border/70 pt-6 lg:border-t-0 lg:pt-0">
+            <div className="flex items-start gap-3">
+              <IconBox icon={Layers3} tone="lime" size="sm" />
+              <div className="min-w-0 space-y-2">
+                <p className="font-heading text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                  Snapshot protegido
+                </p>
+                <p className="font-heading text-lg font-semibold leading-6">
+                  Configuração preservada no tempo
+                </p>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Plataformas, métricas e origens ativas serão copiadas. Alterações futuras não modificarão este relatório.
+                </p>
+              </div>
             </div>
           </aside>
         </div>
-        <div className="flex flex-col-reverse gap-3 border-t border-border/70 bg-muted/45 p-4 sm:flex-row sm:justify-end sm:px-8">
-          <Button variant="outline" asChild><Link href="/relatorios">Cancelar</Link></Button>
-          <Button type="submit" disabled={isSubmitting || !clients.length}>
-            {isSubmitting ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
-            {isSubmitting ? "Criando..." : "Criar relatório"}
-          </Button>
-        </div>
       </AppSurface>
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <Button variant="outline" asChild><Link href="/relatorios">Cancelar</Link></Button>
+        <Button type="submit" disabled={isSubmitting || !clients.length}>
+          {isSubmitting ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
+          {isSubmitting ? "Criando..." : "Criar relatório"}
+        </Button>
+      </div>
     </form>
   );
 }

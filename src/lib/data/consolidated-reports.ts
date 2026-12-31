@@ -12,6 +12,7 @@ import {
   matchPreviousMetricValues,
 } from "@/lib/reports/matching";
 import { requireAuthenticatedClient } from "@/lib/supabase/auth";
+import { fetchAllRows } from "@/lib/data/pagination";
 import type {
   AvailableConsolidatedReport,
   ConsolidatedReportPublicLink,
@@ -55,21 +56,31 @@ export async function listConsolidatedReports(): Promise<
   ConsolidatedReportListItem[]
 > {
   const supabase = await requireAuthenticatedClient();
-  const [reportsResult, itemsResult] = await Promise.all([
-    supabase
-      .from("consolidated_reports")
-      .select("id, title, status, client_name_snapshot, client_logo_url_snapshot, updated_at")
-      .order("updated_at", { ascending: false }),
-    supabase
-      .from("consolidated_report_items")
-      .select("consolidated_report_id, reports(period_start)"),
+  const [reports, items] = await Promise.all([
+    fetchAllRows((from, to) =>
+      supabase
+        .from("consolidated_reports")
+        .select("id, client_id, title, status, client_name_snapshot, client_logo_url_snapshot, updated_at", {
+          count: "exact",
+        })
+        .order("updated_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("consolidated_report_items")
+        .select("consolidated_report_id, report_id, reports(period_start)", {
+          count: "exact",
+        })
+        .order("consolidated_report_id")
+        .order("report_id")
+        .range(from, to),
+    ),
   ]);
 
-  if (reportsResult.error) throw new Error(reportsResult.error.message);
-  if (itemsResult.error) throw new Error(itemsResult.error.message);
-
   const periodsByConsolidatedReport = new Map<string, { periodStart: string }[]>();
-  for (const item of itemsResult.data ?? []) {
+  for (const item of items) {
     if (!item.reports) continue;
     const periods = periodsByConsolidatedReport.get(item.consolidated_report_id) ?? [];
     periods.push({ periodStart: item.reports.period_start });
@@ -77,8 +88,9 @@ export async function listConsolidatedReports(): Promise<
   }
 
   return mapConsolidatedReportListItems(
-    (reportsResult.data ?? []).map((report) => ({
+    reports.map((report) => ({
       id: report.id,
+      clientId: report.client_id,
       title: report.title,
       status: report.status,
       clientName: report.client_name_snapshot,
@@ -141,11 +153,11 @@ export async function getConsolidatedReport(
 
 export async function getConsolidatedReportPublicLink(
   consolidatedReportId: string,
-): Promise<Pick<ConsolidatedReportPublicLink, "token"> | null> {
+): Promise<Pick<ConsolidatedReportPublicLink, "token" | "is_active" | "revoked_at" | "expires_at"> | null> {
   const supabase = await requireAuthenticatedClient();
   const { data, error } = await supabase
     .from("consolidated_report_public_links")
-    .select("token")
+    .select("token, is_active, revoked_at, expires_at")
     .eq("consolidated_report_id", consolidatedReportId)
     .maybeSingle();
 
@@ -186,12 +198,12 @@ export async function getConsolidatedPreviewData(
     supabase
       .from("report_platforms")
       .select(
-        "id, report_id, client_platform_id, platform_id, platform_name, platform_slug, category, sort_order, created_at, report_metrics(id, report_platform_id, client_metric_id, name, slug, value_type, performance_direction, comparison_mode, decimal_places, sort_order, value, created_at, updated_at)",
+        "id, report_id, client_id, client_platform_id, platform_id, platform_name, platform_slug, category, sort_order, created_at, report_metrics!report_metrics_parent_platform_fkey(id, report_platform_id, client_id, client_platform_id, client_metric_id, name, slug, value_type, performance_direction, comparison_mode, decimal_places, sort_order, value, created_at, updated_at)",
       )
       .in("report_id", sourceReportIds),
     supabase
       .from("report_lead_sources")
-      .select("*, report_lead_source_metrics(*)")
+      .select("*, report_lead_source_metrics!report_lead_source_metrics_parent_source_fkey(*)")
       .in("report_id", sourceReportIds),
   ]);
 

@@ -10,6 +10,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getActiveClientOptions } from "@/lib/data/clients";
 import { getAvailablePublishedReports } from "@/lib/data/consolidated-reports";
+import { isCurrentDemoReadOnlySession } from "@/lib/demo/session";
+import { redirect } from "next/navigation";
 import { uuidSchema } from "@/lib/validations/client";
 
 export const metadata: Metadata = { title: "Novo consolidado" };
@@ -19,6 +21,7 @@ export default async function NewConsolidatedReportPage({
 }: {
   searchParams: Promise<{ clientId?: string }>;
 }) {
+  if (await isCurrentDemoReadOnlySession()) redirect("/relatorios?tipo=consolidados");
   const { clientId } = await searchParams;
   const clients = await getActiveClientOptions();
   const selectedClient = uuidSchema.safeParse(clientId).success
@@ -44,7 +47,7 @@ export default async function NewConsolidatedReportPage({
 
       <AppSurface>
         <div className="grid gap-5 p-6 sm:p-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
-          <IconBox icon={Files} tone="violet" size="lg" />
+          <IconBox icon={Files} tone="lime" size="lg" />
           <div className="max-w-xl space-y-4">
             <div>
               <h2 className="font-heading text-xl font-semibold tracking-tight">

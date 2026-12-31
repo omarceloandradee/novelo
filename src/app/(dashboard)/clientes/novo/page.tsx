@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { ClientBreadcrumbs } from "@/components/clients/client-breadcrumbs";
 import { ClientForm } from "@/components/clients/client-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { getPlatforms } from "@/lib/data/clients";
+import { isCurrentDemoReadOnlySession } from "@/lib/demo/session";
 
 export const metadata: Metadata = {
   title: "Novo cliente",
 };
 
 export default async function NewClientPage() {
+  if (await isCurrentDemoReadOnlySession()) redirect("/clientes");
   const platforms = await getPlatforms();
 
   return (

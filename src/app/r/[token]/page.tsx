@@ -2,8 +2,8 @@ import { FileWarning } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ReportDashboard } from "@/components/reports/dashboard/report-dashboard";
-import { PrintReportButton } from "@/components/reports/print-report-button";
 import { Brand } from "@/components/shared/brand";
+import { PrintReportButton } from "@/components/reports/print-report-button";
 import { getPublicReportDashboardData } from "@/lib/data/public-reports";
 
 export const metadata: Metadata = {
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 function UnavailableReport() {
   return (
-    <main className="public-report-light grid min-h-dvh place-items-center bg-background px-6 py-12">
+    <main className="grid min-h-dvh place-items-center bg-background px-6 py-12">
       <section className="w-full max-w-md rounded-2xl bg-card p-9 text-center shadow-elevated">
         <Brand className="mb-8 justify-center" />
         <span className="mx-auto grid size-14 place-items-center rounded-xl bg-muted text-muted-foreground">
@@ -48,7 +48,7 @@ export default async function PublicReportPage({
   return (
     <main
       data-print="public-shell"
-      className="public-report-light min-h-dvh bg-background p-4 sm:p-6 lg:p-8"
+      className="min-h-dvh bg-background p-4 sm:p-6 lg:p-8"
     >
       <div data-print="report-frame" className="mx-auto max-w-[78rem]">
         <div
@@ -56,7 +56,6 @@ export default async function PublicReportPage({
           className="mb-6 flex flex-col items-start justify-between gap-4 rounded-2xl bg-card px-5 py-4 text-foreground shadow-surface sm:flex-row sm:items-center"
         >
           <div className="flex items-center gap-4">
-            <Brand compact />
             <div>
               <p className="font-heading font-semibold">Relatório mensal</p>
               <p className="text-sm text-muted-foreground">

@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { saveProfileAction } from "@/app/(dashboard)/configuracoes/actions";
+import { SuccessMessage as ClientSuccessMessage } from "@/components/shared/success-message";
+import { ActionButton } from "@/components/shared/action-button";
+import { AvatarFilePicker } from "@/components/shared/avatar-file-picker";
 import { IconBox, AppSurface } from "@/components/shared/product-ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -36,6 +39,7 @@ export function ProfileSettings({ profile }: { profile: CurrentUserProfile }) {
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [messageType, setMessageType] = useState<"success" | "error" | null>(null);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => () => {
@@ -45,16 +49,19 @@ export function ProfileSettings({ profile }: { profile: CurrentUserProfile }) {
   function markDirty() {
     setDirty(true);
     setMessage(null);
+    setMessageType(null);
   }
 
   function handleAvatarChange(file: File | null) {
     if (!file) return;
     if (!ACCEPTED_AVATAR_TYPES.includes(file.type)) {
       setMessage("Use uma imagem PNG, JPG ou WEBP.");
+      setMessageType("error");
       return;
     }
     if (file.size > MAX_AVATAR_SIZE) {
       setMessage("A foto deve ter no máximo 2 MB.");
+      setMessageType("error");
       return;
     }
 
@@ -82,6 +89,7 @@ export function ProfileSettings({ profile }: { profile: CurrentUserProfile }) {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage(null);
+    setMessageType(null);
 
     const formData = new FormData();
     formData.set("displayName", displayName);
@@ -92,6 +100,7 @@ export function ProfileSettings({ profile }: { profile: CurrentUserProfile }) {
     startTransition(async () => {
       const result = await saveProfileAction(formData);
       setMessage(result.message ?? null);
+      setMessageType(result.success ? "success" : "error");
       if (!result.success) return;
 
       setDirty(false);
@@ -104,7 +113,7 @@ export function ProfileSettings({ profile }: { profile: CurrentUserProfile }) {
   return (
     <AppSurface className="p-6 sm:p-7">
       <div className="flex items-start gap-3">
-        <IconBox icon={UserRound} />
+        <IconBox icon={UserRound} tone="lime" />
         <div>
           <h2 className="font-heading text-xl font-semibold tracking-[-0.025em]">Meu perfil</h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -114,16 +123,23 @@ export function ProfileSettings({ profile }: { profile: CurrentUserProfile }) {
       </div>
 
       <form onSubmit={handleSubmit} className="mt-7 space-y-6">
-        <div className="flex flex-col gap-4 rounded-2xl bg-surface-soft p-4 sm:flex-row sm:items-center">
-          <Avatar className="size-20 bg-card shadow-surface">
-            {previewUrl ? <AvatarImage src={previewUrl} alt="Foto de perfil" /> : null}
-            <AvatarFallback className="bg-primary-fixed text-lg font-semibold text-primary dark:text-white">
-              {getInitials(displayName || profile.email)}
-            </AvatarFallback>
-          </Avatar>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <AvatarFilePicker
+            ariaLabel={previewUrl ? "Trocar foto de perfil" : "Adicionar foto de perfil"}
+            describedBy="profile-avatar-help"
+            disabled={isPending}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Avatar className="client-logo-frame size-20 rounded-full bg-card">
+              {previewUrl ? <AvatarImage src={previewUrl} alt="Foto de perfil" /> : null}
+              <AvatarFallback className="bg-icon-neutral text-lg font-semibold text-icon-neutral-foreground">
+                {getInitials(displayName || profile.email)}
+              </AvatarFallback>
+            </Avatar>
+          </AvatarFilePicker>
           <div className="min-w-0 flex-1">
             <p className="font-medium">Foto de perfil</p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            <p id="profile-avatar-help" className="mt-1 text-xs leading-5 text-muted-foreground">
               PNG, JPG ou WEBP com até 2 MB.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -139,10 +155,10 @@ export function ProfileSettings({ profile }: { profile: CurrentUserProfile }) {
                 {previewUrl ? "Trocar foto" : "Adicionar foto"}
               </Button>
               {previewUrl ? (
-                <Button type="button" variant="ghost" size="sm" onClick={handleRemoveAvatar}>
+                <ActionButton type="button" size="sm" onClick={handleRemoveAvatar}>
                   <Trash2 aria-hidden="true" />
                   Remover
-                </Button>
+                </ActionButton>
               ) : null}
             </div>
           </div>
@@ -182,9 +198,17 @@ export function ProfileSettings({ profile }: { profile: CurrentUserProfile }) {
         </div>
 
         <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className={`text-sm ${message && !dirty ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`} role="status">
-            {isPending ? "Salvando..." : message ?? (dirty ? "Alterações não salvas" : "Dados sincronizados")}
-          </p>
+          {message ? (
+            messageType === "success" ? (
+              <ClientSuccessMessage>{message}</ClientSuccessMessage>
+            ) : (
+              <p className="text-sm text-destructive" role="alert">{message}</p>
+            )
+          ) : (
+            <p className="text-sm text-muted-foreground" role="status">
+              {isPending ? "Salvando..." : dirty ? "Alterações não salvas" : "Dados sincronizados"}
+            </p>
+          )}
           <Button type="submit" disabled={isPending || !dirty}>
             {isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
             Salvar alterações

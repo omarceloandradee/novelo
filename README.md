@@ -1,320 +1,155 @@
 # Novelo
 
-Plataforma Novelo para uma agência de marketing gerenciar clientes e relatórios
-mensais de performance. O MVP inclui autenticação, clientes, configurações de
-plataformas e métricas, snapshots mensais, preenchimento, comparações, dashboard,
-publicação por link seguro e exportação por impressão do navegador.
+Novelo is a marketing-reporting platform for managing client portfolios, monthly performance reports, consolidated reports, and controlled public sharing.
 
-Integrações com APIs externas e geração server-side de PDF não fazem parte deste
-escopo.
+[Open the hosted demonstration](https://novelo-demo.vercel.app)
 
-## Cloudflare Turnstile no login
+> The demonstration uses fictional data and a read-only visitor profile. It is hosted separately from the operational environment.
 
-O login interno usa e-mail, senha e Cloudflare Turnstile através da proteção CAPTCHA
-nativa do Supabase Auth. Não há cadastro público, OTP ou senha sem login nesta
-aplicação.
+## Product scope
 
-1. No painel da Cloudflare, crie um widget Turnstile e inclua os domínios permitidos
-   (incluindo `localhost` apenas para desenvolvimento).
-2. Copie somente a **Site Key** para o `.env.local`:
+- Dashboard with period selection, monthly indicators, and six-month report history.
+- Client portfolio with client profiles, platform and lead-source configuration, and report metrics.
+- Monthly report creation, metric entry, period comparison, completion, and publication.
+- Consolidated reports built from published monthly reports, including frozen published payloads.
+- Token-based public views for monthly and consolidated reports.
+- Browser-based PDF export using the report print layouts.
+- Light and dark themes, responsive layouts, and a read-only demonstration visitor flow.
 
-   ```env
-   NEXT_PUBLIC_TURNSTILE_SITE_KEY=
-   ```
+Platform values are entered and managed in Novelo. Direct integrations with social, advertising, analytics, or CRM APIs are outside the current scope.
 
-3. No painel do Supabase, abra **Authentication → Bot and Abuse Protection → CAPTCHA**,
-   habilite Cloudflare Turnstile e informe a **Secret Key** do widget diretamente ali.
+## Technology
 
-Nunca coloque a Secret Key em `.env.local`, no navegador ou em qualquer variável
-`NEXT_PUBLIC_*`. Para desenvolvimento local, a Cloudflare disponibiliza chaves de teste;
-use-as apenas em ambiente local e configure a Secret Key de teste também no Supabase.
+- Next.js 16 App Router, React 19, and TypeScript.
+- Tailwind CSS 4, shadcn/ui, Radix UI, and Lucide icons.
+- Supabase Auth, PostgreSQL, Storage, Row Level Security (RLS), and database RPCs.
+- React Hook Form and Zod for form state and validation.
+- Recharts for dashboard and report visualizations.
+- Playwright for browser-level integration checks.
+- Supabase CLI migrations; the repository currently contains 26 ordered migrations.
 
-## Stack
+## Architecture
 
-- Next.js 16 com App Router
-- React 19 e TypeScript
-- Tailwind CSS 4 e shadcn/ui
-- Supabase Auth, Postgres e Storage
-- React Hook Form e Zod
-- Lucide Icons
-- Recharts
+The application is organized around the Next.js App Router. Server-rendered routes load authorized data through the Supabase server client; client components handle interactive forms, filters, charts, and theme selection. Server Actions call narrowly scoped database RPCs for operations that require transaction boundaries.
 
-## Requisitos
+The database stores clients, configured platforms, metric definitions, lead sources, reports, report snapshots, consolidated reports, and public-link records. Report creation copies the active client configuration into report-owned rows so later client configuration changes do not rewrite historical reports. Consolidated publication stores a frozen payload.
 
-- Node.js 20.9 ou superior
-- npm
-- Um projeto Supabase para autenticação e persistência
-
-## Instalação e execução
-
-```bash
-npm install
+```text
+src/app/                 Route handlers and pages
+src/components/          Shared UI and domain components
+src/lib/                 Supabase clients, queries, actions, and domain helpers
+src/types/               Generated and application TypeScript types
+supabase/migrations/     Ordered database schema and policy changes
+scripts/ci/              Disposable-stack integration and migration checks
 ```
 
-Crie o arquivo local de ambiente a partir do exemplo:
+## Security and environment separation
+
+- Internal sign-in uses Supabase Auth with email and password, protected by Cloudflare Turnstile.
+- Authorization is enforced by server-side checks, restricted RPCs, database constraints, and RLS. Hiding controls in the interface is not the authorization boundary.
+- Public report access uses opaque, revocable tokens. Anonymous roles do not receive direct table access to report records or public-link records.
+- Client and report deletion operations enforce their dependency rules in the database. Report deletion records are audited transactionally. Logo cleanup uses a retryable Storage outbox and confirms object absence.
+- The demonstration has its own Vercel project and Supabase project. Its records are fictional; visitors receive read-only access enforced by the database. Operational credentials and data are not used by the demonstration.
+- Browser-exposed environment variables are limited to the Supabase URL, a publishable/anonymous key, and the Turnstile site key. Never put a Supabase `service_role` key, Turnstile secret, database password, or other privileged value in a `NEXT_PUBLIC_*` variable or in Git.
+
+## Local development
+
+Requirements: Node.js 22, npm, and Docker Desktop for the local Supabase stack.
+
+```bash
+npm ci
+npx supabase@2.113.0 start
+```
+
+Apply the migrations to the local database only:
+
+```bash
+npx supabase@2.113.0 db reset
+```
+
+This command replaces data in the local Supabase database. Use it only for the local synthetic stack and never add `--linked`.
+
+Create an ignored local environment file:
 
 ```powershell
 Copy-Item .env.example .env.local
 ```
 
-Preencha as variáveis e execute:
+Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` to values for the **local synthetic stack only**. Obtain the local API URL and public key from the local Supabase CLI status output; do not copy its service-role key. Configure matching Cloudflare Turnstile test credentials in the local Auth stack when testing authentication. Do not disable CAPTCHA to make sign-in pass.
+
+Start the application:
 
 ```bash
 npm run dev
 ```
 
-A aplicação ficará disponível em `http://localhost:3000`.
+The local application is served at `http://localhost:3000`. Do not link this workflow to an operational Supabase project and do not use a remote `db push` command from this README.
 
-## Variáveis de ambiente
-
-O `.env.local` deve conter somente as credenciais públicas necessárias ao cliente
-Supabase:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
-NEXT_PUBLIC_TURNSTILE_SITE_KEY=
-```
-
-O arquivo é ignorado pelo Git. Nunca adicione `service_role`, secret keys ou qualquer
-outra credencial privilegiada a variáveis `NEXT_PUBLIC_*`.
-
-## Configuração do Supabase
-
-1. Crie um projeto em [supabase.com](https://supabase.com), caso ainda não exista.
-2. Em **Connect** ou **Project Settings > API Keys**, copie a URL do projeto e a
-   Publishable key para o `.env.local`.
-3. Em **Authentication**, mantenha o provedor de e-mail e senha habilitado.
-4. Crie os usuários internos no painel do Supabase. Não existe cadastro público na
-   aplicação. Antes de produção, confirme no Dashboard do Supabase que a criação
-   pública de contas está desativada em **Authentication → Sign In / Providers**.
-5. Vincule a CLI local ao projeto, usando o Project Ref exibido nas configurações:
+## Verification
 
 ```bash
-npx supabase@2.113.0 login
-npx supabase@2.113.0 link --project-ref SEU_PROJECT_REF
-```
-
-6. Confira as migrations pendentes sem alterar o banco:
-
-```bash
-npx supabase@2.113.0 db push --linked --dry-run
-```
-
-7. Aplique as migrations versionadas:
-
-```bash
-npx supabase@2.113.0 db push --linked
-```
-
-Não é necessário criar tabelas ou o bucket manualmente no Dashboard. Não utilize
-`db reset` em um projeto que já contenha dados.
-
-## Banco e Storage
-
-As migrations em `supabase/migrations/` criam:
-
-- `clients`;
-- `platforms`, incluindo o catálogo inicial;
-- `client_platforms`;
-- `client_lead_sources`;
-- gatilhos compartilhados para `updated_at`;
-- índices, constraints, permissões e policies RLS;
-- bucket `client-logos` e suas policies.
-
-A migration da Fase 3 adiciona:
-
-- `metric_templates` e os 56 templates iniciais por plataforma;
-- `client_metrics`, com backfill e clonagem automática por trigger;
-- `reports`, `report_platforms`, `report_metrics` e `report_lead_sources`;
-- RPC transacional `create_monthly_report`, executada como `SECURITY INVOKER`;
-- constraints, índices, triggers de `updated_at`, grants e policies RLS.
-
-Os relatórios guardam snapshots independentes das configurações futuras do cliente.
-Alterar plataformas, métricas ou origens depois da criação não modifica relatórios
-existentes.
-
-A migration da Fase 6 adiciona snapshots explícitos de nome, logo, cor e site em
-`reports`, além de `report_public_links` e das RPCs de publicação. O backfill copia a
-identidade atual dos clientes para relatórios existentes. Novos relatórios recebem
-essa identidade dentro da transação de `create_monthly_report`, portanto alterações
-posteriores no cadastro do cliente não mudam a apresentação histórica.
-
-## Publicação e link público
-
-Somente relatórios com status `complete` podem ser publicados. A publicação muda o
-status para `published` e cria — ou reativa — um único link no formato:
-
-```text
-/r/<token-aleatório>
-```
-
-O token possui 32 bytes gerados criptograficamente no servidor e codificados em
-base64url. Ele não contém ID do relatório, slug do cliente ou outra informação
-previsível. A rota pública não exige login, é marcada como `noindex, nofollow` e lê
-os dados por uma RPC `SECURITY DEFINER` restrita ao token. O papel `anon` não recebe
-`SELECT` direto em nenhuma tabela de relatórios ou links.
-
-Ao despublicar, o link é desativado e o relatório volta para `complete`. Uma nova
-publicação reativa o mesmo token. A ação **Gerar novo link** substitui o token e
-invalida a URL anterior imediatamente. Excluir o relatório remove o link por
-`ON DELETE CASCADE`.
-
-As URLs completas são montadas no navegador com o domínio atual, sem `localhost` ou
-domínio de produção hardcoded. Para um deploy futuro, basta aplicar as migrations e
-configurar as duas variáveis públicas do Supabase no ambiente de hospedagem; nenhum
-deploy ou configuração de Vercel está incluído nesta fase.
-
-## Exportação em PDF
-
-O dashboard administrativo e a página pública reutilizam o mesmo componente visual.
-O botão **Exportar PDF** chama a impressão nativa do navegador; na janela de
-impressão escolha **Salvar como PDF**. O CSS de impressão usa A4 em paisagem, oculta
-controles administrativos e preserva cores e gráficos. Não há Puppeteer, Chromium,
-canvas, geração server-side ou armazenamento de PDFs nesta versão.
-
-### Checklist manual da publicação
-
-1. Confirme que um relatório `complete` não abre publicamente.
-2. Publique o relatório.
-3. Copie o link.
-4. Abra o link em uma janela anônima ou deslogada.
-5. Confirme que o dashboard aparece sem o layout administrativo.
-6. Altere e salve um valor internamente.
-7. Recarregue a página pública e confirme que ela reflete a alteração.
-8. Gere um novo link.
-9. Confirme que o link antigo fica indisponível.
-10. Confirme que o link novo funciona.
-11. Despublique o relatório.
-12. Confirme que o link fica indisponível.
-13. Publique novamente.
-14. Confirme que o token armazenado é reativado e volta a funcionar.
-15. Exporte o relatório para PDF usando a impressão do navegador.
-16. Confira logo, gráficos, cores e quebras no PDF em Chrome ou Edge.
-
-O bucket de logos é público porque essas imagens poderão aparecer em relatórios
-públicos futuramente. Leitura pública não concede permissão de escrita: upload,
-substituição e exclusão continuam restritos a usuários autorizados no Novelo. O banco
-guarda somente o caminho do objeto, organizado como `<client-id>/logo-<uuid>.<ext>`, e
-não base64. O app aceita PNG, JPG/JPEG e WEBP de até 5 MB, com validação de MIME,
-extensão e assinatura no servidor. SVG não é aceito em novos uploads; arquivos legados
-não são removidos automaticamente.
-Cada upload cria um arquivo novo. Uma logo anterior só é removida quando não está
-referenciada por nenhum snapshot de relatório; uma rotina futura poderá limpar
-arquivos órfãos que permaneçam no bucket.
-
-## Scripts
-
-```bash
-npm run dev
-npm test
 npm run lint
+npm run typecheck
+npm test
 npm run build
-npm run start
 ```
 
-## Estrutura principal
+The GitHub Actions workflow also runs locked dependency installation, dependency audits, a clean migration install, an upgrade-path integration run, disposable-stack application checks, and isolated Turnstile rejection tests. Integration scripts under `scripts/ci/` are intended for disposable synthetic stacks; follow their safeguards and do not point them at a hosted project containing operational data.
 
-```text
-src/
-  app/
-    (auth)/login/
-    (dashboard)/
-      dashboard/
-      clientes/
-        [id]/
-        novo/
-      relatorios/
-        [id]/
-        novo/
-      configuracoes/
-    r/[token]/      # relatório público, sem layout administrativo
-  components/
-    clients/       # formulários e componentes do domínio de clientes
-    reports/       # filtros, formulários e componentes de relatórios
-    ui/            # componentes shadcn/ui
-    layout/        # shell, sidebar, header e navegação
-    shared/        # componentes compartilhados
-  lib/
-    clients/       # slug e armazenamento de logos
-    data/          # consultas server-side
-    supabase/      # clients browser/server, autenticação e sessão
-    validations/   # schemas Zod
-  types/           # tipos do domínio e do banco
-  proxy.ts
-supabase/
-  config.toml
-  migrations/      # fonte versionada de todas as alterações do banco
-```
+## PDF export
 
-O catálogo de plataformas é lido do banco. Origens de leads pertencem a cada cliente
-e aceitam nomes livres; nenhuma dessas listas depende de plataformas ou origens
-hardcoded na interface.
+PDF export uses the browser print flow with the report-specific A4 landscape print layout. The user chooses **Save as PDF** in the browser print dialog. PDFs are not generated or stored by a server-side PDF service.
 
-## Security Gate P0 — autorização e validação manual
+## Screenshots
 
-A migration `20260809191614_security_gate_authorization.sql` cria `user_access` e
-separa autenticação de autorização: somente uma conta com registro ativo nessa tabela
-acessa dados administrativos. Durante a aplicação, somente os usuários que já existiam
-em `auth.users` recebem acesso administrativo; novos usuários não recebem acesso
-automaticamente.
+The following screenshots show the hosted Novelo Demo with fictional records. They are stored in [`docs/screenshots/`](docs/screenshots/) so the documentation remains self-contained.
 
-Antes de aplicar em produção, faça uma revisão no Dashboard do Supabase:
+### Dashboard themes
 
-1. **Authentication → Sign In / Providers**: desabilite a criação pública de contas,
-   confira em **Authentication → Users** que somente os usuários internos esperados
-   existem e só então aplique a migration.
-2. **Authentication → Bot and Abuse Protection → CAPTCHA**: mantenha o Turnstile
-   configurado com a Secret Key somente no Dashboard.
-3. **Storage → client-logos**: confira manualmente se existem SVGs legados. Eles não
-   serão excluídos pela migration; apenas novos SVGs passam a ser bloqueados.
-4. Confirme as policies RLS com um usuário ativo e, sem criar contas reais no remoto,
-   valide em ambiente de teste que anon, uma conta sem `user_access` e uma conta inativa
-   não leem tabelas administrativas. Verifique também que a RPC pública só retorna o
-   payload de um token ativo, não revogado e não expirado.
-5. Arquive um cliente e confirme que ele sai da carteira ativa sem remover relatórios,
-   snapshots ou links históricos.
-6. Altere a senha com a senha atual correta, confirme o logout global e valide que a
-   senha anterior deixa de funcionar.
+<p align="center">
+  <img src="docs/screenshots/dashboard-dark.webp" width="49%" alt="Novelo dashboard in the dark theme" />
+  <img src="docs/screenshots/dashboard-light.webp" width="49%" alt="Novelo dashboard in the light theme" />
+</p>
 
-Revise primeiro sem modificar o banco:
+### Client portfolio and monthly reports
 
-```bash
-npx supabase@2.113.0 db push --linked --dry-run
-```
+<p align="center">
+  <img src="docs/screenshots/clients.webp" width="49%" alt="Fictional client portfolio in Novelo Demo" />
+  <img src="docs/screenshots/monthly-report.webp" width="49%" alt="Monthly report library in Novelo Demo" />
+</p>
 
-Após a revisão aprovada, aplique somente com:
+<p align="center">
+  <img src="docs/screenshots/monthly-report-overview.webp" width="49%" alt="Monthly report executive overview" />
+  <img src="docs/screenshots/monthly-report-detail.webp" width="49%" alt="Monthly report metric details" />
+</p>
 
-```bash
-npx supabase@2.113.0 db push --linked
-```
+<p align="center">
+  <img src="docs/screenshots/monthly-report-charts.webp" width="75%" alt="Monthly report comparison charts" />
+</p>
 
-### Checklist de RLS e integridade
+### Consolidated reports and PDF
 
-Em um ambiente local ou de homologação isolado, valide os cenários abaixo sem criar
-usuários de teste no projeto remoto de produção:
+<p align="center">
+  <img src="docs/screenshots/consolidated-report.webp" width="49%" alt="Consolidated report library" />
+  <img src="docs/screenshots/consolidated-report-detail.webp" width="49%" alt="Consolidated report overview" />
+</p>
 
-1. `anon` não consegue `SELECT` em `clients`, `reports` nem `report_metrics`.
-2. Uma sessão autenticada sem registro em `user_access` não consegue ler nem alterar
-   dados administrativos.
-3. Um registro `user_access` com `is_active = false` também não consegue acessar os
-   dados nem os próprios objetos de avatar.
-4. Um membro ativo consegue operar normalmente clientes, métricas e relatórios.
-5. `anon` com token público válido recebe somente o payload reduzido da RPC pública.
-6. Tokens inexistente, revogado, inativo ou expirado retornam nenhum payload.
-7. Regenerar o link invalida a URL antiga e mantém a nova funcional.
-8. Arquivar um cliente não remove `reports`, snapshots, métricas históricas nem links
-   públicos; o cliente deixa apenas a carteira ativa.
-9. Uploads novos em `client-logos` rejeitam SVG, MIME incompatível ou assinatura de
-   arquivo inválida.
-10. A alteração de senha exige a senha atual pelo campo nativo `current_password` do
-    Supabase Auth, encerra as sessões globais e permite novo login apenas com a senha
-    nova. O fluxo não usa Turnstile nem habilita `secure_password_change`, que é o
-    fluxo separado de reautenticação por nonce.
-11. Uma conta com credenciais válidas e `user_access.is_active = true` entra no
-    dashboard normalmente; ao abrir `/login` já autenticada, é redirecionada uma vez
-    para o dashboard.
-12. Uma conta válida sem registro em `user_access` recebe “Seu acesso ao Novelo não
-    está ativo.” após o login, tem a sessão local encerrada e permanece em `/login`,
-    sem loop de redirecionamento.
-13. Repita o cenário anterior com `user_access.is_active = false`.
+<p align="center">
+  <img src="docs/screenshots/consolidated-report-charts.webp" width="75%" alt="Consolidated report trend charts" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/pdf-preview.webp" width="75%" alt="A4 landscape report preview in the browser print dialog" />
+</p>
+
+### Login
+
+<p align="center">
+  <img src="docs/screenshots/login.webp" width="75%" alt="Novelo login page with the demonstration access option" />
+</p>
+
+## License and repository status
+
+The repository is private and no public license has been selected. Do not redistribute the source or assets until the owner chooses a license and approves public visibility.
+
+Before any future visibility change, the owner must confirm how to handle the historical author email present in Git commit metadata. No history rewrite or email replacement is included here.

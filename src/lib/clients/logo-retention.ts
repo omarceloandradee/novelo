@@ -9,6 +9,14 @@ export async function removeClientLogoIfNoSnapshotReferences(
 ) {
   if (!path) return false;
 
+  const { count: clientCount, error: clientError } = await supabase
+    .from("clients")
+    .select("id", { count: "exact", head: true })
+    .eq("logo_url", path);
+
+  if (clientError) throw new Error(clientError.message);
+  if ((clientCount ?? 0) > 0) return false;
+
   const { count: monthlySnapshotCount, error: monthlySnapshotError } = await supabase
     .from("reports")
     .select("id", { count: "exact", head: true })

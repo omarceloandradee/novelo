@@ -145,6 +145,6 @@ export type ReportDashboardData = {
   platforms: ReportDashboardPlatform[];
   leadSources: ReportDashboardLeadSource[];
   leadSourceGroups: ReportDashboardLeadSourceGroup[];
-  leadTotal: number;
+  leadTotal: number | null;
   filledLeadSourceCount: number;
 };

@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { changePasswordAction } from "@/app/(dashboard)/configuracoes/actions";
-import { AppSurface, IconBox } from "@/components/shared/product-ui";
-import { Badge } from "@/components/ui/badge";
+import { AppSurface, IconBox, StatusIndicator } from "@/components/shared/product-ui";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -103,7 +102,7 @@ function ChangePasswordDialog() {
               />
             </div>
             {message ? (
-              <p className={`text-sm ${messageType === "success" ? "text-emerald-700 dark:text-emerald-300" : "text-destructive"}`} role={messageType === "error" ? "alert" : "status"}>
+              <p className={`text-sm ${messageType === "success" ? "text-positive" : "text-destructive"}`} role={messageType === "error" ? "alert" : "status"}>
                 {message}
               </p>
             ) : null}
@@ -136,7 +135,7 @@ export function SecuritySettings({
   return (
     <AppSurface className="p-6 sm:p-7">
       <div className="flex items-start gap-3">
-        <IconBox icon={ShieldCheck} />
+        <IconBox icon={ShieldCheck} tone="lime" />
         <div>
           <h2 className="font-heading text-xl font-semibold tracking-[-0.025em]">Conta e segurança</h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -145,19 +144,18 @@ export function SecuritySettings({
         </div>
       </div>
 
-      <div className="mt-7 grid gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl bg-surface-soft p-5 lg:col-span-2">
+      <div className="mt-7 grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">E-mail da conta</p>
           <p className="mt-2 break-all font-semibold text-foreground">{email}</p>
           <p className="mt-1 text-xs text-muted-foreground">Gerenciado pela sua conta de acesso.</p>
         </div>
-        <div className="rounded-2xl bg-surface-soft p-5">
+        <div>
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">Sessão</p>
           <div className="mt-2 flex items-center gap-2">
-            <Badge className="border-emerald-200 bg-emerald-50/80 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300">
-              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            <StatusIndicator tone="positive">
               Atual
-            </Badge>
+            </StatusIndicator>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">Sessão protegida e autenticada.</p>
         </div>

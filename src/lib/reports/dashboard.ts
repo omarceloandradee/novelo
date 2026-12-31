@@ -1,5 +1,6 @@
 import { calculateComparison } from "@/lib/reports/comparison";
 import { formatReportPeriod } from "@/lib/reports/format";
+import { summarizeLeadCountRows } from "@/lib/reports/visualizations";
 import type { ReportEditorData } from "@/types/report";
 import type {
   ReportDashboardChartGroup,
@@ -106,8 +107,8 @@ export function createReportDashboardSource(
           : [
               {
                 key: source.id,
-                name: source.name,
-                slug: source.slug,
+                name: "Leads",
+                slug: "leads",
                 valueType: source.value_type ?? "integer",
                 performanceDirection: source.performance_direction ?? "higher_is_better",
                 comparisonMode: source.comparison_mode ?? "percentage",
@@ -216,8 +217,8 @@ export function buildReportDashboardViewModel(
           : [
               {
                 id: sourceGroup.key,
-                name: sourceGroup.name,
-                slug: sourceGroup.slug,
+                name: "Leads",
+                slug: "leads",
                 valueType: sourceGroup.valueType ?? "integer",
                 performanceDirection: sourceGroup.performanceDirection ?? "higher_is_better",
                 comparisonMode: sourceGroup.comparisonMode ?? "percentage",
@@ -244,10 +245,9 @@ export function buildReportDashboardViewModel(
 
   // Flat leadSources for backward compatibility
   const flatLeadSourceMetrics = leadSourceGroups.flatMap((group) => group.metrics);
-  const leadTotal = flatLeadSourceMetrics.reduce(
-    (total, metric) => total + (metric.currentValue ?? 0),
-    0,
-  );
+  const leadCountSummary = summarizeLeadCountRows(leadSourceGroups);
+  const leadCountMetricIds = new Set(leadCountSummary.rows.map(({ metricId }) => metricId));
+  const leadTotal = leadCountSummary.currentTotal;
   const leadSources: ReportDashboardLeadSource[] = flatLeadSourceMetrics.map(
     (metric) => ({
       id: metric.id,
@@ -259,7 +259,9 @@ export function buildReportDashboardViewModel(
       decimalPlaces: metric.decimalPlaces,
       currentValue: metric.currentValue,
       previousValue: metric.previousValue,
-      sharePercentage: calculateLeadShare(metric.currentValue, leadTotal),
+      sharePercentage: leadCountMetricIds.has(metric.id) && leadTotal !== null
+        ? calculateLeadShare(metric.currentValue, leadTotal)
+        : null,
       comparison: metric.comparison,
     }),
   );

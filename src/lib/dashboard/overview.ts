@@ -32,7 +32,7 @@ export function getDashboardMonthRange(
   return {
     currentPeriodStart,
     nextPeriodStart: shiftPeriodStart(currentPeriodStart, 1),
-    historyStart: shiftPeriodStart(currentPeriodStart, -7),
+    historyStart: shiftPeriodStart(currentPeriodStart, -5),
   };
 }
 
@@ -46,8 +46,11 @@ export function formatReportActivity(
   activity: ReportActivity,
 ) {
   const noun = count === 1 ? "relatório" : "relatórios";
+  if (activity === "created") {
+    return `${count} ${noun} no mês de referência`;
+  }
+
   const verb = {
-    created: count === 1 ? "criado" : "criados",
     completed: count === 1 ? "concluído" : "concluídos",
     published: count === 1 ? "publicado" : "publicados",
   }[activity];
@@ -59,7 +62,7 @@ export function normalizeMonthlyHistory(
   reports: DashboardReport[],
   range: DashboardMonthRange,
 ) {
-  return Array.from({ length: 8 }, (_, index) => {
+  return Array.from({ length: 6 }, (_, index) => {
     const periodStart = shiftPeriodStart(range.historyStart, index);
     return {
       periodStart,

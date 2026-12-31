@@ -1,4 +1,5 @@
 import type { ReportStatus } from "@/types/report";
+import type { ConsolidatedReportStatus } from "@/types/database";
 
 const monthFormatter = new Intl.DateTimeFormat("pt-BR", {
   month: "long",
@@ -16,6 +17,11 @@ const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
 export const reportStatusLabels: Record<ReportStatus, string> = {
   draft: "Rascunho",
   complete: "Concluído",
+  published: "Publicado",
+};
+
+export const consolidatedReportStatusLabels: Record<ConsolidatedReportStatus, string> = {
+  draft: "Rascunho",
   published: "Publicado",
 };
 

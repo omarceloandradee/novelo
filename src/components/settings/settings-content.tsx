@@ -6,20 +6,29 @@ import type { CurrentUserProfile } from "@/types/user-profile";
 export function SettingsContent({
   profile,
   signOut,
+  readOnlyDemo = false,
 }: {
   profile: CurrentUserProfile;
   signOut: () => Promise<void>;
+  readOnlyDemo?: boolean;
 }) {
   return (
     <div className="grid gap-6 xl:grid-cols-2">
-      <ProfileSettings
-        key={`${profile.displayName}-${profile.jobTitle}-${profile.avatarUrl}`}
-        profile={profile}
+      {!readOnlyDemo ? (
+        <ProfileSettings
+          key={`${profile.displayName}-${profile.jobTitle}-${profile.avatarUrl}`}
+          profile={profile}
+        />
+      ) : null}
+      <AppearanceSettings
+        preference={profile.themePreference}
+        readOnly={readOnlyDemo}
       />
-      <AppearanceSettings preference={profile.themePreference} />
-      <div className="xl:col-span-2">
-        <SecuritySettings email={profile.email} signOut={signOut} />
-      </div>
+      {!readOnlyDemo ? (
+        <div className="xl:col-span-2">
+          <SecuritySettings email={profile.email} signOut={signOut} />
+        </div>
+      ) : null}
     </div>
   );
 }

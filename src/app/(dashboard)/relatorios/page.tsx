@@ -1,5 +1,4 @@
 import {
-  CalendarDays,
   ExternalLink,
   Eye,
   FileText,
@@ -12,20 +11,30 @@ import Link from "next/link";
 import { ClientLogo } from "@/components/clients/client-logo";
 import { DeleteReportDialog } from "@/components/reports/delete-report-dialog";
 import { ConsolidatedReportsList } from "@/components/reports/consolidated-reports-list";
+import { ConsolidatedReportsFilters } from "@/components/reports/consolidated-reports-filters";
 import { ReportStatusBadge } from "@/components/reports/report-status";
 import { ReportsLibraryTabs } from "@/components/reports/reports-library-tabs";
 import { ReportsFilters } from "@/components/reports/reports-filters";
+import { ActionButton } from "@/components/shared/action-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { AppSurface, IconBox, ToolbarSurface } from "@/components/shared/product-ui";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { SuccessMessage } from "@/components/shared/success-message";
 import { Button } from "@/components/ui/button";
 import { getAllClientOptions } from "@/lib/data/clients";
 import { listConsolidatedReports } from "@/lib/data/consolidated-reports";
-import { getReports, getReportYears } from "@/lib/data/reports";
+import {
+  getReportDeletionAdminState,
+  getReports,
+  getReportYears,
+} from "@/lib/data/reports";
 import { getClientLogoUrl } from "@/lib/clients/logo";
+import { filterConsolidatedReports } from "@/lib/consolidated-reports/filters";
 import { formatReportDate, formatReportPeriod } from "@/lib/reports/format";
 import { getPublicReportPath } from "@/lib/reports/public-link";
 import { reportFiltersSchema } from "@/lib/validations/report";
+import { consolidatedReportFiltersSchema } from "@/lib/validations/consolidated-report";
+import { isCurrentDemoReadOnlySession } from "@/lib/demo/session";
+import type { ConsolidatedReportFilters } from "@/types/consolidated-report";
 import type { ReportFilters } from "@/types/report";
 
 export const metadata: Metadata = { title: "Relatórios" };
@@ -43,57 +52,95 @@ export default async function ReportsPage({
 }) {
   const rawFilters = await searchParams;
   const isConsolidatedTab = rawFilters.tipo === "consolidados";
+  const readOnlyDemo = await isCurrentDemoReadOnlySession();
 
   if (isConsolidatedTab) {
-    const consolidatedReports = await listConsolidatedReports();
+    const parsedConsolidatedFilters = consolidatedReportFiltersSchema.safeParse({
+      clientId: rawFilters.clientId,
+      year: rawFilters.year,
+      status: rawFilters.status,
+    });
+    const consolidatedFilters: ConsolidatedReportFilters =
+      parsedConsolidatedFilters.success
+        ? {
+            clientId: parsedConsolidatedFilters.data.clientId || undefined,
+            year: parsedConsolidatedFilters.data.year,
+            status: parsedConsolidatedFilters.data.status || undefined,
+          }
+        : {};
+    const [allConsolidatedReports, clients, canDeleteReports] = await Promise.all([
+      listConsolidatedReports(),
+      getAllClientOptions(),
+      getReportDeletionAdminState(),
+    ]);
+    const consolidatedReports = filterConsolidatedReports(
+      allConsolidatedReports,
+      consolidatedFilters,
+    );
+    const years = [
+      ...new Set([
+        new Date().getFullYear(),
+        ...allConsolidatedReports.flatMap((report) =>
+          report.periodStarts.map((periodStart) => Number(periodStart.slice(0, 4))),
+        ),
+      ]),
+    ]
+      .filter((year) => Number.isInteger(year) && year >= 2000 && year <= 2200)
+      .toSorted((left, right) => right - left);
+    const hasConsolidatedFilters = Boolean(
+      consolidatedFilters.clientId ||
+        consolidatedFilters.year ||
+        consolidatedFilters.status,
+    );
 
     return (
       <div className="space-y-7">
         <PageHeader
           title="Relatórios"
           description="Crie, acompanhe e publique os ciclos mensais dos clientes."
-          action={
+          action={readOnlyDemo ? undefined : (
             <Button asChild>
               <Link href="/relatorios/consolidados/novo">
                 <Plus aria-hidden="true" />Novo consolidado
               </Link>
             </Button>
-          }
+          )}
         />
 
         <ReportsLibraryTabs activeTab="consolidated" />
 
         {rawFilters.statusMessage === "consolidatedDeleted" ? (
-          <Alert className="border-emerald-200 bg-emerald-50 dark:border-emerald-400/25 dark:bg-emerald-400/10">
-            <AlertDescription className="text-foreground">
-              Relatório consolidado excluído com sucesso.
-            </AlertDescription>
-          </Alert>
+          <SuccessMessage>Relatório consolidado excluído com sucesso.</SuccessMessage>
         ) : null}
 
         <AppSurface>
           <div className="space-y-5 p-6 sm:p-8">
             <ToolbarSurface className="bg-transparent p-0 sm:items-start">
               <div className="flex items-center gap-4">
-                <IconBox icon={Files} tone="violet" />
+                <IconBox icon={Files} tone="lime" />
                 <div>
                   <p className="font-heading text-lg font-semibold">Consolidados</p>
                   <p className="text-xs text-muted-foreground">
                     {consolidatedReports.length}{" "}
                     {consolidatedReports.length === 1
-                      ? "consolidado"
-                      : "consolidados"}
+                      ? hasConsolidatedFilters ? "resultado visível" : "consolidado"
+                      : hasConsolidatedFilters ? "resultados visíveis" : "consolidados"}
                   </p>
                 </div>
               </div>
-              <Button variant="secondary" size="sm" className="h-9" asChild>
-                <Link href="/relatorios/consolidados/novo">
-                  <Plus aria-hidden="true" />Novo consolidado
-                </Link>
-              </Button>
             </ToolbarSurface>
+            <ConsolidatedReportsFilters
+              clients={clients}
+              years={years}
+              filters={consolidatedFilters}
+            />
           </div>
-          <ConsolidatedReportsList reports={consolidatedReports} />
+          <ConsolidatedReportsList
+            reports={consolidatedReports}
+            hasFilters={hasConsolidatedFilters}
+            canDeleteReports={canDeleteReports}
+            readOnlyDemo={readOnlyDemo}
+          />
         </AppSurface>
       </div>
     );
@@ -112,10 +159,11 @@ export default async function ReportsPage({
       }
     : {};
 
-  const [reports, clients, years] = await Promise.all([
+  const [reports, clients, years, canDeleteReports] = await Promise.all([
     getReports(filters),
     getAllClientOptions(),
     getReportYears(),
+    getReportDeletionAdminState(),
   ]);
   const hasFilters = Boolean(filters.clientId || filters.year || filters.status);
 
@@ -124,7 +172,7 @@ export default async function ReportsPage({
       <PageHeader
         title="Relatórios"
         description="Crie, acompanhe e publique os ciclos mensais dos clientes."
-        action={<Button asChild>
+        action={readOnlyDemo ? undefined : <Button asChild>
           <Link href="/relatorios/novo"><Plus aria-hidden="true" />Novo relatório</Link>
         </Button>}
       />
@@ -132,16 +180,14 @@ export default async function ReportsPage({
       <ReportsLibraryTabs activeTab="monthly" />
 
       {rawFilters.statusMessage === "deleted" ? (
-        <Alert className="border-emerald-200 bg-emerald-50 dark:border-emerald-400/25 dark:bg-emerald-400/10">
-          <AlertDescription className="text-foreground">Relatório excluído com sucesso.</AlertDescription>
-        </Alert>
+        <SuccessMessage>Relatório excluído com sucesso.</SuccessMessage>
       ) : null}
 
       <AppSurface>
         <div className="space-y-5 p-6 sm:p-8">
           <ToolbarSurface className="bg-transparent p-0 sm:items-start">
             <div className="flex items-center gap-4">
-              <IconBox icon={FileText} tone="violet" />
+              <IconBox icon={FileText} tone="lime" />
               <div>
                 <p className="font-heading text-lg font-semibold">Biblioteca de relatórios</p>
                 <p className="text-xs text-muted-foreground">
@@ -149,9 +195,6 @@ export default async function ReportsPage({
                 </p>
               </div>
             </div>
-            <Button variant="secondary" size="sm" className="h-9">
-              <CalendarDays aria-hidden="true" /> Histórico mensal
-            </Button>
           </ToolbarSurface>
           <ReportsFilters clients={clients} years={years} filters={filters} />
         </div>
@@ -168,37 +211,32 @@ export default async function ReportsPage({
                 return (
                   <article
                     key={report.id}
-                    className="interactive-row group rounded-2xl bg-muted/70 p-4 sm:p-5"
+                    className="group rounded-2xl bg-card p-4 text-card-foreground shadow-none transition-colors duration-200 hover:bg-surface-soft sm:p-5"
                   >
-                    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(15rem,1fr)_auto] lg:items-center">
+                    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(15rem,1fr)_17rem] lg:items-center">
                       <div className="flex min-w-0 items-center gap-4">
-                        {report.client_logo_url_snapshot ? (
-                          <ClientLogo
-                            name={report.client.name}
-                            url={getClientLogoUrl(report.client_logo_url_snapshot)}
-                            className="size-14 shrink-0 rounded-full bg-card"
-                          />
-                        ) : (
-                          <div className="grid size-13 shrink-0 place-items-center rounded-xl bg-card text-primary shadow-surface dark:text-white">
-                            <CalendarDays className="size-5" aria-hidden="true" />
-                          </div>
-                        )}
+                        <ClientLogo
+                          name={report.client.name}
+                          url={getClientLogoUrl(report.client_logo_url_snapshot)}
+                          className="size-14 shrink-0"
+                          framed
+                        />
                         <div className="min-w-0">
                           <h2 className="font-heading truncate font-semibold tracking-tight">{report.client.name}</h2>
-                          <p className="mt-1 text-sm font-medium text-primary">{periodLabel}</p>
+                          <p className="mt-1 text-sm font-medium text-foreground">{periodLabel}</p>
                           <p className="mt-1 text-[11px] text-muted-foreground">
                             Criado em {formatReportDate(report.created_at)}
                           </p>
                         </div>
                       </div>
 
-                      <div className="rounded-xl bg-card p-4">
+                      <div className="min-w-0">
                         <div className="flex items-center justify-between gap-3 text-xs">
                           <span className="font-medium text-muted-foreground">Preenchimento</span>
                           <span className="font-semibold tabular-nums">{progress}%</span>
                         </div>
-                        <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted">
-                          <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
+                        <div className="progress-track mt-2.5">
+                          <div className="progress-fill" style={{ width: `${progress}%` }} />
                         </div>
                         <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
                           <span>{report.platformCount} plataformas</span>
@@ -208,21 +246,31 @@ export default async function ReportsPage({
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1 lg:justify-end">
-                        <ReportStatusBadge status={report.status} />
-                        <Button variant="ghost" size="icon-sm" asChild>
-                          <Link href={`/relatorios/${report.id}`} aria-label={`Abrir relatório de ${periodLabel}`}>
-                            <Eye aria-hidden="true" />
-                          </Link>
-                        </Button>
-                        {report.status === "published" && report.publicToken ? (
-                          <Button variant="ghost" size="icon-sm" asChild>
-                            <Link href={getPublicReportPath(report.publicToken)} target="_blank" rel="noopener noreferrer" aria-label="Abrir relatório público">
-                              <ExternalLink aria-hidden="true" />
+                      <div className="flex flex-wrap items-center gap-1 lg:grid lg:w-full lg:grid-cols-[7rem_minmax(0,1fr)]">
+                        <div className="w-28 shrink-0">
+                          <ReportStatusBadge status={report.status} />
+                        </div>
+                        <div className="flex items-center gap-1 lg:grid lg:grid-cols-[1.75rem_1.75rem_max-content] lg:justify-self-end">
+                          <ActionButton asChild>
+                            <Link href={`/relatorios/${report.id}${readOnlyDemo ? "/visualizar" : ""}`} aria-label={`Abrir relatório de ${periodLabel}`}>
+                              <Eye aria-hidden="true" />
                             </Link>
-                          </Button>
-                        ) : null}
-                        <DeleteReportDialog reportId={report.id} clientName={report.client.name} periodLabel={periodLabel} />
+                          </ActionButton>
+                          {report.status === "published" && report.publicToken ? (
+                            <ActionButton asChild>
+                              <Link href={getPublicReportPath(report.publicToken)} target="_blank" rel="noopener noreferrer" aria-label="Abrir relatório público">
+                                <ExternalLink aria-hidden="true" />
+                              </Link>
+                            </ActionButton>
+                          ) : (
+                            <span aria-hidden="true" className="size-7" />
+                          )}
+                          {canDeleteReports ? (
+                            <DeleteReportDialog reportId={report.id} clientName={report.client.name} periodLabel={periodLabel} />
+                          ) : (
+                            <span aria-hidden="true" className="size-7" />
+                          )}
+                        </div>
                       </div>
                     </div>
                   </article>
@@ -232,7 +280,7 @@ export default async function ReportsPage({
           </div>
         ) : (
           <div className="flex flex-col items-center px-6 py-20 text-center">
-            <IconBox icon={FileText} tone="violet" className="size-14 rounded-2xl" />
+            <IconBox icon={FileText} tone="lime" className="size-14 rounded-full" />
             <h2 className="mt-5 text-xl font-semibold">
               {hasFilters ? "Nenhum relatório encontrado" : "Sua biblioteca está vazia"}
             </h2>
@@ -241,7 +289,7 @@ export default async function ReportsPage({
                 ? "Ajuste ou limpe os filtros para consultar outros períodos."
                 : "Crie o primeiro relatório mensal para registrar um snapshot das configurações do cliente."}
             </p>
-            {!hasFilters ? (
+            {!hasFilters && !readOnlyDemo ? (
               <Button asChild className="mt-6"><Link href="/relatorios/novo"><Plus aria-hidden="true" />Novo relatório</Link></Button>
             ) : null}
           </div>

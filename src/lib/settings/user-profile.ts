@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 import { getSignedAvatarUrl } from "@/lib/settings/avatar";
+import { isReadOnlyDemoUser } from "@/lib/demo/mode";
 import type { Database } from "@/types/database";
 import type { CurrentUserProfile } from "@/types/user-profile";
 
@@ -25,6 +26,19 @@ export async function getCurrentUserProfile(
   supabase: SupabaseClient<Database>,
   user: User,
 ): Promise<CurrentUserProfile> {
+  if (isReadOnlyDemoUser(user.is_anonymous === true)) {
+    return {
+      userId: user.id,
+      email: "",
+      displayName: "Visitante",
+      jobTitle: "Demonstração · somente leitura",
+      avatarPath: null,
+      avatarUrl: null,
+      themePreference: "system",
+      isDemoReadOnly: true,
+    };
+  }
+
   const { data: profile, error } = await supabase
     .from("user_profiles")
     .select("display_name, job_title, avatar_url, theme_preference")
@@ -41,6 +55,7 @@ export async function getCurrentUserProfile(
       avatarPath: null,
       avatarUrl: null,
       themePreference: "system",
+      isDemoReadOnly: false,
     };
   }
 
@@ -52,5 +67,6 @@ export async function getCurrentUserProfile(
     avatarPath: profile?.avatar_url ?? null,
     avatarUrl: await getSignedAvatarUrl(supabase, profile?.avatar_url ?? null),
     themePreference: profile?.theme_preference ?? "system",
+    isDemoReadOnly: false,
   };
 }

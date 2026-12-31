@@ -34,12 +34,6 @@ export const clientFormSchema = z.object({
         }),
     ])
     .transform((value) => value || null),
-  primaryColor: z
-    .union([
-      z.literal(""),
-      z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Informe uma cor hexadecimal válida."),
-    ])
-    .transform((value) => value || null),
   isActive: z.boolean(),
   platformIds: z.array(uuidSchema).max(100, "Seleção de plataformas inválida."),
 });

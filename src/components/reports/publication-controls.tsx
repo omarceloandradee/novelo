@@ -1,7 +1,8 @@
 "use client";
 
+import { SuccessMessage } from "@/components/shared/success-message";
+
 import {
-  Check,
   Copy,
   ExternalLink,
   Link2,
@@ -19,6 +20,7 @@ import {
   unpublishReportAction,
 } from "@/app/(dashboard)/relatorios/actions";
 import { PrintReportButton } from "@/components/reports/print-report-button";
+import { StatusIndicator } from "@/components/shared/product-ui";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,11 +32,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { getPublicReportPath } from "@/lib/reports/public-link";
+import { getPublicReportPath, isPublicReportAvailable } from "@/lib/reports/public-link";
 import type { ReportStatus } from "@/types/report";
 
 const subscribeToOrigin = () => () => undefined;
@@ -61,11 +62,13 @@ export function PublicationControls({
   reportId,
   initialStatus,
   initialToken,
+  expiresAt,
   initialAllowUnpublishedPreviousComparison,
 }: {
   reportId: string;
   initialStatus: ReportStatus;
   initialToken: string | null;
+  expiresAt: string | null;
   initialAllowUnpublishedPreviousComparison: boolean;
 }) {
   const origin = useSyncExternalStore(
@@ -84,7 +87,9 @@ export function PublicationControls({
   } | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const path = token ? getPublicReportPath(token) : null;
+  const path = token && isPublicReportAvailable({ status, isActive: true, expiresAt })
+    ? getPublicReportPath(token)
+    : null;
   const publicUrl = path ? `${origin}${path}` : "";
 
   function showFeedback(type: "success" | "error", text: string) {
@@ -118,6 +123,7 @@ export function PublicationControls({
     startTransition(async () => {
       const result = await unpublishReportAction(reportId);
       if (!result.success) return showFeedback("error", result.message);
+      setToken(null);
       setStatus("complete");
       showFeedback("success", result.message ?? "Relatório despublicado.");
     });
@@ -156,10 +162,9 @@ export function PublicationControls({
                 Publicação e exportação
               </h2>
               {status === "published" ? (
-                <Badge className="rounded-full border-emerald-200 bg-emerald-50 px-3 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300 dark:hover:bg-emerald-400/15">
-                  <Check aria-hidden="true" />
+                <StatusIndicator tone="positive">
                   Publicado
-                </Badge>
+                </StatusIndicator>
               ) : null}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -170,7 +175,10 @@ export function PublicationControls({
                   : "O link público reflete os dados salvos mais recentes."}
             </p>
           </div>
-          <PrintReportButton printPath={`/imprimir/${reportId}`} />
+          <PrintReportButton
+            printPath={`/imprimir/${reportId}`}
+            variant={status === "published" ? "default" : "outline"}
+          />
         </div>
 
         {status === "complete" ? (
@@ -184,13 +192,13 @@ export function PublicationControls({
           </Button>
         ) : null}
 
-        <div className="flex items-start justify-between gap-4 rounded-xl bg-surface-soft p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
           <div className="space-y-1 pr-2">
             <label htmlFor="allow-unpublished-previous-comparison" className="text-sm font-medium">
               Exibir comparativos do mês anterior mesmo que ele não esteja publicado
             </label>
             <p className="text-sm leading-5 text-muted-foreground">
-              Quando ativado, o relatório publicado pode comparar com o período anterior concluído, sem publicar esse período separadamente.
+              Qualquer pessoa com o link poderá ver os valores comparativos do mês anterior concluído. Consolidados publicados com este relatório podem guardar esses valores no snapshot.
             </p>
           </div>
           <Switch
@@ -198,37 +206,43 @@ export function PublicationControls({
             checked={allowUnpublishedPreviousComparison}
             disabled={isPending}
             onCheckedChange={savePublicationComparison}
-            className="!border-primary/20 opacity-100 shadow-sm transition-colors data-unchecked:!bg-novelo-lavender dark:data-unchecked:!bg-novelo-violet/45 data-checked:!bg-primary"
+            className="opacity-100 shadow-sm transition-colors"
             aria-label="Exibir comparativos do mês anterior mesmo que ele não esteja publicado"
           />
         </div>
 
-        {status === "published" && path ? (
-          <div className="space-y-4 rounded-xl bg-surface-soft p-4 sm:p-5">
-            <label htmlFor="public-report-url" className="text-sm font-medium">
-              Link público
-            </label>
-            <div className="flex flex-col gap-2 lg:flex-row">
-              <Input
-                id="public-report-url"
-                value={publicUrl || path}
-                readOnly
-                className="font-mono text-xs"
-                onFocus={(event) => event.currentTarget.select()}
-              />
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={copyLink} disabled={isPending}>
-                  <Copy aria-hidden="true" />
-                  Copiar link
-                </Button>
-                <Button variant="outline" asChild>
-                  <Link href={path} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink aria-hidden="true" />
-                    Abrir link
-                  </Link>
-                </Button>
-              </div>
-            </div>
+        {status === "published" ? (
+          <div className="space-y-4 border-t border-border pt-4">
+            {path ? (
+              <>
+                <label htmlFor="public-report-url" className="text-sm font-medium">
+                  Link público
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                  <Input
+                    id="public-report-url"
+                    value={publicUrl || path}
+                    readOnly
+                    className="min-w-0 flex-1 font-mono text-xs"
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                  <div className="flex flex-wrap gap-2 sm:shrink-0 sm:flex-nowrap">
+                    <Button variant="outline" onClick={copyLink} disabled={isPending}>
+                      <Copy aria-hidden="true" />
+                      Copiar link
+                    </Button>
+                    <Button variant="outline" asChild>
+                      <Link href={path} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink aria-hidden="true" />
+                        Abrir link
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">O link público está indisponível.</p>
+            )}
 
             <div className="flex flex-wrap gap-2 pt-1">
               <AlertDialog>
@@ -242,7 +256,7 @@ export function PublicationControls({
                   <AlertDialogHeader>
                     <AlertDialogTitle>Gerar um novo link?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      O link atual deixará de funcionar imediatamente.
+                      O link atual deixará de funcionar imediatamente. Caso exista, a data de expiração será mantida.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -256,7 +270,7 @@ export function PublicationControls({
 
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="outline" disabled={isPending}>
+                  <Button variant="outline" className="text-destructive hover:text-destructive" disabled={isPending}>
                     <Unlink aria-hidden="true" />
                     Despublicar
                   </Button>
@@ -280,16 +294,16 @@ export function PublicationControls({
           </div>
         ) : null}
 
-        <p
-          className={
-            feedback?.type === "error"
-              ? "text-sm text-destructive"
-              : "text-sm text-muted-foreground"
-          }
-          aria-live="polite"
-        >
-          {feedback?.text ?? "Na janela de impressão, escolha “Salvar como PDF”."}
-        </p>
+        {feedback?.type === "success" ? (
+          <SuccessMessage>{feedback.text}</SuccessMessage>
+        ) : (
+          <p
+            className={feedback ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
+            aria-live="polite"
+          >
+            {feedback?.text ?? "Na janela de impressão, escolha “Salvar como PDF”."}
+          </p>
+        )}
       </div>
     </section>
   );

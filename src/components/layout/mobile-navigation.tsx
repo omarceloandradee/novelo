@@ -19,10 +19,9 @@ import type { CurrentUserProfile } from "@/types/user-profile";
 
 type MobileNavigationProps = {
   profile: CurrentUserProfile;
-  signOut: () => Promise<void>;
 };
 
-export function MobileNavigation({ profile, signOut }: MobileNavigationProps) {
+export function MobileNavigation({ profile }: MobileNavigationProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -39,7 +38,7 @@ export function MobileNavigation({ profile, signOut }: MobileNavigationProps) {
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="flex h-full w-[min(280px,88vw)] flex-col border-0 bg-sidebar p-6 text-sidebar-foreground shadow-floating dark:!bg-[#483EA2]"
+        className="flex h-full w-[min(280px,88vw)] flex-col border-0 bg-sidebar p-6 text-sidebar-foreground shadow-floating"
       >
         <SheetHeader className="p-0 text-left">
           <SheetTitle className="sr-only">Menu principal</SheetTitle>
@@ -51,7 +50,9 @@ export function MobileNavigation({ profile, signOut }: MobileNavigationProps) {
         <div className="mt-12 flex-1">
           <DashboardNavigation onNavigate={() => setOpen(false)} />
         </div>
-        <UserPanel profile={profile} signOut={signOut} />
+        <div className="mt-auto border-t border-sidebar-border pt-4">
+          <UserPanel profile={profile} />
+        </div>
       </SheetContent>
     </Sheet>
   );

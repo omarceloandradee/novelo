@@ -5,14 +5,13 @@ import type { CurrentUserProfile } from "@/types/user-profile";
 
 type AppSidebarProps = {
   profile: CurrentUserProfile;
-  signOut: () => Promise<void>;
 };
 
-export function AppSidebar({ profile, signOut }: AppSidebarProps) {
+export function AppSidebar({ profile }: AppSidebarProps) {
   return (
     <aside
       data-print="hide"
-      className="fixed inset-y-0 left-0 z-50 hidden h-dvh w-[280px] flex-col overflow-hidden bg-sidebar dark:!bg-[#483EA2] lg:flex"
+      className="fixed inset-y-0 left-0 z-50 hidden h-dvh w-[280px] flex-col overflow-hidden bg-sidebar lg:flex"
     >
       <div className="px-8 py-10">
         <Brand href="/dashboard" sidebar />
@@ -20,8 +19,8 @@ export function AppSidebar({ profile, signOut }: AppSidebarProps) {
       <div className="mt-4 flex-1 px-4">
         <DashboardNavigation />
       </div>
-      <div className="border-t border-sidebar-border p-4">
-        <UserPanel profile={profile} signOut={signOut} />
+      <div className="px-4 pt-4 pb-6">
+        <UserPanel profile={profile} />
       </div>
     </aside>
   );

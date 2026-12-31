@@ -19,7 +19,7 @@ describe("mapReportListItems", () => {
           { report_metrics: [{ value: 0 }] },
         ],
         report_lead_sources: [{ value: 4 }, { value: null }],
-        report_public_links: { token: "public-token", is_active: true },
+        report_public_links: { token: "public-token", is_active: true, expires_at: null, revoked_at: null },
       },
       {
         id: "complete-report",
@@ -31,7 +31,7 @@ describe("mapReportListItems", () => {
         created_at: "2026-07-02T10:00:00.000Z",
         report_platforms: null,
         report_lead_sources: null,
-        report_public_links: { token: "inactive-for-list", is_active: true },
+        report_public_links: { token: "inactive-for-list", is_active: true, expires_at: null, revoked_at: null },
       },
       {
         id: "draft-report",

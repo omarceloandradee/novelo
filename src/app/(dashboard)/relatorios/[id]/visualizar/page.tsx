@@ -1,13 +1,11 @@
-import { ArrowLeft, Eye, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ReportDashboard } from "@/components/reports/dashboard/report-dashboard";
+import { ReportPreviewToolbar } from "@/components/reports/report-preview-toolbar";
 import { PublicationControls } from "@/components/reports/publication-controls";
-import { IconBox, ToolbarSurface } from "@/components/shared/product-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
   getReportDashboardDataWithPublicationSettings,
   getReportPublicLink,
@@ -35,25 +33,12 @@ export default async function ReportPreviewPage({
   const { dashboardData, allowUnpublishedPreviousComparison } = previewData;
 
   return (
-    <div className="space-y-6">
+    <div className="report-admin-preview space-y-6">
       <div data-print="hide" className="space-y-4">
-        <ToolbarSurface className="surface-panel flex flex-col gap-4 bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <IconBox icon={Eye} tone="dark" />
-            <div>
-              <p className="font-semibold text-primary">Prévia do relatório</p>
-              <p className="text-xs text-muted-foreground">Visualização final e controles de publicação</p>
-            </div>
-          </div>
-          <Button variant="outline" asChild>
-            <Link href={`/relatorios/${dashboardData.report.id}`}>
-              <ArrowLeft aria-hidden="true" />
-              Voltar para edição
-            </Link>
-          </Button>
-        </ToolbarSurface>
+        <ReportPreviewToolbar title="Prévia do relatório"
+          href={`/relatorios/${dashboardData.report.id}`} backLabel="Voltar para edição" />
         {dashboardData.report.status === "draft" ? (
-          <Alert className="rounded-xl border-amber-200 bg-amber-50">
+          <Alert className="rounded-xl border-warning/30 bg-warning-soft text-warning">
             <TriangleAlert aria-hidden="true" />
             <AlertDescription>
               Este relatório ainda está em rascunho.
@@ -63,7 +48,8 @@ export default async function ReportPreviewPage({
         <PublicationControls
           reportId={dashboardData.report.id}
           initialStatus={dashboardData.report.status}
-          initialToken={publicLink?.is_active ? publicLink.token : null}
+          initialToken={publicLink?.is_active && !publicLink.revoked_at ? publicLink.token : null}
+          expiresAt={publicLink?.expires_at ?? null}
           initialAllowUnpublishedPreviousComparison={allowUnpublishedPreviousComparison}
         />
       </div>
