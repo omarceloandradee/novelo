@@ -1,17 +1,19 @@
 # Novelo
 
-O Novelo é uma plataforma de relatórios de marketing para gerenciar a carteira de clientes, relatórios mensais de desempenho, relatórios consolidados e compartilhamento público controlado.
+Desenvolvi o Novelo para reunir relatórios de marketing e cadastros de clientes em um só lugar. É possível criar relatórios mensais e consolidados e compartilhar os relatórios publicados por link.
 
-[Abrir a demonstração hospedada](https://novelo-demo.vercel.app)
+[Read in English](README.md)
+
+[Acessar a demonstração](https://novelo-demo.vercel.app)
 
 > A demonstração utiliza dados fictícios e um perfil visitante somente de leitura. Ela está hospedada separadamente do ambiente operacional.
 
-## Escopo do produto
+## Funcionalidades
 
 - Dashboard com seleção de período, indicadores mensais e histórico de relatórios dos últimos seis meses.
 - Carteira de clientes com perfis, configuração de plataformas e origens de leads e métricas dos relatórios.
 - Criação de relatórios mensais, preenchimento de métricas, comparação entre períodos, conclusão e publicação.
-- Relatórios consolidados compostos por relatórios mensais publicados, com payload publicado congelado.
+- Relatórios consolidados compostos por relatórios mensais publicados, com uma cópia dos dados publicados.
 - Visualizações públicas de relatórios mensais e consolidados por token.
 - Exportação para PDF pelo navegador, utilizando os layouts de impressão dos relatórios.
 - Temas claro e escuro, layouts responsivos e acesso visitante somente de leitura na demonstração.
@@ -32,7 +34,7 @@ Os valores das plataformas são inseridos e gerenciados no Novelo. Integrações
 
 A aplicação é organizada pelo App Router do Next.js. Rotas renderizadas no servidor carregam dados autorizados pelo cliente Supabase de servidor; componentes de cliente cuidam de formulários interativos, filtros, gráficos e seleção de tema. Server Actions usam RPCs de escopo restrito quando uma operação precisa de limites transacionais.
 
-O banco armazena clientes, plataformas configuradas, definições de métricas, origens de leads, relatórios, snapshots, relatórios consolidados e registros de links públicos. A criação de um relatório copia a configuração ativa do cliente para linhas próprias do relatório, evitando que alterações futuras no cadastro reescrevam relatórios históricos. A publicação de consolidados armazena um payload congelado.
+O banco armazena clientes, plataformas configuradas, definições de métricas, origens de leads, relatórios, snapshots, relatórios consolidados e registros de links públicos. A criação de um relatório copia a configuração ativa do cliente para linhas próprias do relatório, evitando que alterações futuras no cadastro reescrevam relatórios históricos. Ao publicar um consolidado, o sistema guarda uma cópia dos dados daquele momento.
 
 ```text
 src/app/                 Rotas e páginas
@@ -46,7 +48,7 @@ scripts/ci/              Verificações de integração em stack descartável
 ## Segurança e separação de ambientes
 
 - O acesso interno utiliza Supabase Auth com e-mail e senha, protegido pelo Cloudflare Turnstile.
-- A autorização é aplicada por verificações no servidor, RPCs restritas, constraints e RLS. Ocultar controles na interface não é a fronteira de autorização.
+- A autorização é aplicada por verificações no servidor, RPCs restritas, constraints e RLS. Ocultar controles na interface não substitui a autorização no servidor e no banco.
 - O acesso público a relatórios utiliza tokens opacos e revogáveis. O papel anônimo não recebe acesso direto às tabelas de relatórios ou de links públicos.
 - Exclusões de clientes e relatórios aplicam suas regras de dependência no banco. Exclusões de relatórios geram auditoria na mesma transação. A limpeza de logos usa uma fila com novas tentativas e confirma a ausência do objeto no Storage.
 - A demonstração usa projetos próprios na Vercel e no Supabase. Os registros são fictícios; visitantes têm acesso somente de leitura, imposto pelo banco. Credenciais e dados operacionais não são usados pela demonstração.
@@ -94,7 +96,7 @@ npm test
 npm run build
 ```
 
-O workflow do GitHub Actions também executa instalação lockfile, auditorias de dependências, instalação limpa das migrations, verificação de upgrade, testes de aplicação em stack descartável e rejeição de CAPTCHA em Auth isolada. Os scripts em `scripts/ci/` destinam-se a stacks sintéticas descartáveis; siga suas proteções e não os aponte para um projeto hospedado com dados operacionais.
+O workflow do GitHub Actions também executa instalação das dependências pelo lockfile, auditorias de dependências, instalação limpa das migrations, verificação de upgrade, testes de aplicação em stack descartável e rejeição de CAPTCHA em Auth isolada. Os scripts em `scripts/ci/` destinam-se a stacks sintéticas descartáveis; siga suas proteções e não os aponte para um projeto hospedado com dados operacionais.
 
 ## Exportação PDF
 
@@ -102,7 +104,7 @@ A exportação usa a impressão do navegador com layout de impressão próprio p
 
 ## Capturas de tela
 
-As capturas abaixo mostram o Novelo Demo hospedado com registros fictícios. Os arquivos ficam em [`docs/screenshots/`](docs/screenshots/), mantendo a documentação autocontida.
+As capturas abaixo mostram o Novelo Demo hospedado com registros fictícios. Os arquivos ficam em [`docs/screenshots/`](docs/screenshots/), para consulta junto com a documentação.
 
 ### Temas do dashboard
 
@@ -148,8 +150,6 @@ As capturas abaixo mostram o Novelo Demo hospedado com registros fictícios. Os 
   <img src="docs/screenshots/login.webp" width="75%" alt="Tela de login do Novelo com a opção de acesso demonstrativo" />
 </p>
 
-## Licença e estado do repositório
+## Licença
 
-O repositório é privado e ainda não possui licença pública selecionada. Não redistribua o código-fonte nem os assets até que o proprietário escolha uma licença e aprove a visibilidade pública.
-
-Antes de qualquer mudança futura de visibilidade, o proprietário precisa confirmar como tratar o e-mail histórico presente nos metadados dos commits Git. Este trabalho não reescreve o histórico nem substitui esse e-mail.
+O repositório é público. Ainda não defini uma licença de reutilização ou redistribuição do código-fonte e dos assets do projeto.
